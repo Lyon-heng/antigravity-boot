@@ -5,6 +5,9 @@
 
 打开 `index.html` 可以先并排看三套效果，点卡片进全屏。
 
+**在线预览**：<https://lyon-heng.github.io/antigravity-boot/>
+**下载安装包**：[AG-Boot-1.0.0.zip](https://github.com/Lyon-heng/antigravity-boot/releases/latest)
+
 ---
 
 ## 文件
