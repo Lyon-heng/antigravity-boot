@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T11 · 接入核验</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  /* ==========================================================
+     T11 · 接入核验 / ACCESS ARCHIVE
+     参考「玩家登录演出」的语法：黑场徽记 → 银灰档案 → 身份卡
+     → 准星扫描 → 核验勾 → 星空大字揭幕 → 门开
+     ========================================================== */
+  body{
+    --ink:#191520; --muted:#6c6577;
+    --hair:rgba(40,26,56,.15);
+    --accent:#7b5697; --accent2:#4f93a8;
+    background:#05060c;
+    font-family:Bahnschrift,"Segoe UI Variable Display","Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  }
+  body.tone-dark{
+    --ink:#eee9f8; --muted:#a99cb8;
+    --hair:rgba(208,182,235,.17);
+    --accent:#c3a8e0; --accent2:#8fd0e2;
+  }
+  [hidden]{display:none!important}
+  .brand,.brand *,.session,.session *,.rail,.rail *,.badge,.sub,.hint,
+  .status p,.status small,.status>span,.frame,.identity,.identity *,h1{
+    transition:color .5s,border-color .5s,background-color .5s}
+
+  /* 外壳独立层叠上下文：收尾时整体淡出，不挡住真应用 */
+  #shell{position:fixed;inset:0;z-index:3}
+
+  /* 浅色档案底：只在这一层，淡出即回到深色 */
+  .paper{position:fixed;inset:0;z-index:0;opacity:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% -10%,#f7f4f9,#e8e4ed 55%,#dbd5e3)}
+  .paper::after{content:'';position:absolute;inset:0;opacity:.55;
+    background:repeating-linear-gradient(90deg,transparent 0 7.9vmin,rgba(40,26,56,.045) 7.9vmin 8vmin)}
+
+  /* 档案框线 + 四角十字 */
+  .frame{position:fixed;inset:9vmin 4.6vmin 12.5vmin;z-index:1;pointer-events:none;opacity:.65;
+    border-block:1px solid var(--hair);
+    background:linear-gradient(90deg,transparent calc(50% - .5px),var(--hair) 50%,transparent calc(50% + .5px))}
+  .frame::before,.frame::after{content:'+';position:absolute;top:-1.4vmin;
+    font:1.5vmin/1 Consolas,monospace;color:var(--muted);opacity:.85}
+  .frame::before{left:-.45vmin}
+  .frame::after{right:-.45vmin}
+
+  .rail{position:fixed;left:4.6vmin;top:50%;z-index:2;transform:translate(-46%,-50%);
+    display:flex;flex-direction:column;align-items:center;gap:2vmin;pointer-events:none;
+    font:.95vmin/1 Consolas,monospace;letter-spacing:.16em;color:var(--muted)}
+  .rail span{writing-mode:vertical-rl}
+  .rail i{width:1px;height:5vmin;background:var(--accent)}
+  body[data-phase=intro] .rail{visibility:hidden}
+
+  /* 顶部：品牌 / 会话 */
+  .top{position:fixed;top:3.2vmin;left:4.6vmin;right:4.6vmin;z-index:4;pointer-events:none;
+    display:flex;justify-content:space-between;align-items:flex-start}
+  .brand{font:700 1.7vmin/1 Bahnschrift,sans-serif;letter-spacing:.12em;color:var(--ink)}
+  .brand span{display:block;font-weight:300;font-size:2.5vmin;letter-spacing:.26em;margin-top:.35vmin}
+  .brand small{display:block;font:.9vmin/1.6 Consolas,monospace;letter-spacing:.14em;
+    margin-top:1.1vmin;color:var(--muted)}
+  .session{display:flex;gap:1.2vmin;text-align:right;
+    font:.95vmin/1.8 Consolas,monospace;letter-spacing:.15em;color:var(--muted)}
+  .session i{width:.6vmin;height:.6vmin;flex:none;margin-top:.7vmin;background:var(--accent)}
+  body[data-phase=intro] .top{opacity:.5}
+
+  /* 中央内容 */
+  .content{position:fixed;inset:11vmin 9vmin 14vmin;z-index:3;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .badge{display:flex;align-items:center;gap:1.4vmin;margin-bottom:2.6vmin;
+    font:1vmin/1 Consolas,monospace;letter-spacing:.22em;color:var(--accent)}
+  .badge::before{content:'';width:2.4vmin;height:.35vmin;background:currentColor}
+  body[data-phase=intro] .badge{display:none}
+  h1{font:500 clamp(20px,3.9vmin,54px)/1.3 "Microsoft YaHei",Bahnschrift,sans-serif;
+    letter-spacing:.05em;color:var(--ink)}
+  body[data-phase=intro] h1{font-size:clamp(16px,2.9vmin,34px);font-weight:300;letter-spacing:.3em;padding-left:.3em}
+  body[data-phase=welcome] h1,body[data-phase=complete] h1{
+    font-size:clamp(15px,2.4vmin,30px);font-weight:300;letter-spacing:.1em}
+  .sub{margin-top:1.8vmin;font:1vmin/1.7 Consolas,monospace;letter-spacing:.22em;color:var(--muted)}
+
+  .glyph{display:inline-block;opacity:0;transform:translateY(.7vmin);
+    animation:type .4s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--dl,0s)}
+  @keyframes type{to{opacity:1;transform:none}}
+  /* ?freeze= 定格截图时，直接给出最终态 */
+  body.frozen *{transition:none!important}
+  body.frozen .glyph{opacity:1;transform:none;animation:none}
+  body.frozen[data-phase=verified] .reticle .check{animation:none;stroke-dashoffset:0}
+
+  /* 身份卡 */
+  .identity{display:flex;gap:2.2vmin;align-items:center;text-align:left;margin-top:3.4vmin;
+    width:min(52vmin,100%);border-block:1px solid var(--hair);padding:2vmin 0}
+  .identity img{width:9vmin;height:10.6vmin;object-fit:cover;object-position:50% 0;
+    border:1px solid var(--hair);filter:saturate(.55) contrast(1.02)}
+  .identity .idpic{flex:none;width:9vmin;height:10.6vmin;overflow:hidden;border:1px solid var(--hair)}
+  .identity .idpic img{width:100%;height:100%;border:0;object-position:50% 0;
+    transform:scale(1.32);transform-origin:50% 0}
+  .identity span{font:.95vmin/1 Consolas,monospace;letter-spacing:.18em;color:var(--accent)}
+  .identity strong{display:block;margin:1.2vmin 0;letter-spacing:.06em;color:var(--ink);
+    font:500 2.1vmin/1.2 "Microsoft YaHei",sans-serif}
+  .identity p{font:.95vmin/1.6 Consolas,monospace;letter-spacing:.1em;color:var(--muted)}
+  .identity b{font:1vmin "Microsoft YaHei",sans-serif;margin-left:1.6vmin;color:var(--accent)}
+  .identity > i{margin-left:auto;font-style:normal;font-size:2.4vmin;color:var(--accent)}
+
+  .reading{margin-top:2.4vmin;max-width:50vmin;min-height:3.4vmin;overflow-wrap:anywhere;
+    font:.95vmin/1.7 Consolas,monospace;letter-spacing:.2em;color:var(--accent)}
+  .hint{min-height:1.8vmin;margin-top:2vmin;
+    font:1.05vmin/1.6 "Microsoft YaHei",sans-serif;letter-spacing:.08em;color:var(--muted)}
+
+  /* 徽记 */
+  .emblem{display:none;width:17vmin;aspect-ratio:1;margin-bottom:3.2vmin;color:var(--accent)}
+  body[data-phase=intro] .emblem{display:block;width:15vmin}
+  body[data-phase=request] .emblem{display:block}
+  .emblem svg{width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:.7}
+  .emblem .spark,.emblem .blade,.emblem .cross{
+    stroke-width:1.3;stroke-dasharray:1;stroke-dashoffset:var(--d1,0)}
+  .emblem .blade{stroke-dashoffset:var(--d2,0)}
+  .emblem .cross{stroke-width:.7;opacity:.75;stroke-dashoffset:var(--d3,0)}
+  .emblem .orbit{opacity:.6;stroke-dasharray:2 8;transform-box:fill-box;
+    transform-origin:center;animation:spin 45s linear infinite}
+
+  /* 准星 */
+  .reticle{display:none;width:20vmin;margin-bottom:2.6vmin;color:var(--accent)}
+  body[data-phase=reading] .reticle,body[data-phase=verified] .reticle{display:block}
+  .reticle svg{width:100%;display:block;fill:none;stroke:currentColor;stroke-width:1}
+  .reticle .ring{transform-box:fill-box;transform-origin:center}
+  .reticle .outer{stroke-dasharray:204 63 1 28;animation:spin 13s linear infinite}
+  .reticle .inner{stroke-dasharray:2 11;animation:spin 26s linear infinite reverse}
+  .reticle .check{stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1}
+  body[data-phase=verified] .check{animation:draw .65s .05s ease forwards}
+  body[data-phase=verified] .ring{animation:none;stroke-dasharray:none;opacity:.35}
+  .reticle > span{display:block;margin-top:.6vmin;
+    font:.85vmin Consolas,monospace;letter-spacing:.15em}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes draw{to{stroke-dashoffset:0}}
+
+  /* 底部状态 / 进度 */
+  .foot{position:fixed;left:4.6vmin;right:4.6vmin;bottom:3vmin;z-index:4;padding-bottom:2.4vmin;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:3vmin}
+  .status > span{font:.9vmin Consolas,monospace;letter-spacing:.2em;color:var(--accent)}
+  .status p{margin:1.1vmin 0 .6vmin;color:var(--ink);
+    font:1.15vmin/1.6 "Microsoft YaHei",sans-serif;letter-spacing:.1em}
+  .status small{font:.8vmin Consolas,monospace;letter-spacing:.15em;color:var(--muted)}
+  .tools{display:flex;gap:2vmin;align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:36vmin}
+  .tools button{appearance:none;border:0;background:transparent;cursor:pointer;padding:.5vmin 0;
+    color:var(--muted);font:1vmin "Microsoft YaHei",sans-serif;letter-spacing:.08em}
+  .tools button:hover{color:var(--ink)}
+  .tools small{flex-basis:100%;text-align:right;
+    font:.75vmin Consolas,monospace;letter-spacing:.1em;color:var(--muted)}
+  body.plugin .tools{display:none}
+  .progress{position:absolute;left:0;right:0;bottom:0;height:.25vmin;background:var(--hair)}
+  .progress i{display:block;height:100%;background:var(--accent);transform:scaleX(0);
+    transform-origin:left;transition:transform .8s cubic-bezier(.2,.6,.3,1)}
+
+  /* 终幕：星空揭幕 */
+  .reveal{position:absolute;inset:0;z-index:5;opacity:0;pointer-events:none;overflow:hidden}
+  .reveal img.art{position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    height:88vmin;max-height:100vh;object-fit:contain;
+    filter:drop-shadow(0 0 6vmin rgba(110,150,255,.28))}
+  .reveal img.art.scene{left:0;transform:none;width:100%;height:100%;object-fit:cover;
+    filter:saturate(.9) brightness(.82)}
+  .reveal .shade{position:absolute;inset:0;
+    background:
+      linear-gradient(to top,rgba(5,6,12,.96) 0%,rgba(5,6,12,.55) 22%,transparent 52%),
+      radial-gradient(70% 60% at 50% 30%,transparent 40%,rgba(5,6,12,.5) 100%)}
+  .reveal .type{position:absolute;left:0;right:0;bottom:12vmin;text-align:center;z-index:2}
+  .reveal .rule{width:min(64vmin,80%);height:1px;margin:0 auto 1.6vmin;
+    background:linear-gradient(90deg,transparent,rgba(210,185,240,.5),transparent)}
+  .reveal .type > small{font:1vmin Consolas,monospace;letter-spacing:.4em;color:#cbb9e0}
+  .reveal .big{margin:1.6vmin 0 1.2vmin;color:#f1ebfa;
+    font:600 clamp(26px,6.4vmin,86px)/1 Bahnschrift,sans-serif;letter-spacing:.07em;
+    text-shadow:0 0 6vmin rgba(120,90,200,.5)}
+  .reveal .type > p{font:.85vmin Consolas,monospace;letter-spacing:.28em;color:#a596bb}
+  .reveal .big.echo{animation:echo .34s 1}
+  @keyframes echo{
+    0%,100%{transform:translateX(0);text-shadow:0 0 6vmin rgba(120,90,200,.5)}
+    20%{transform:translateX(1px);text-shadow:-3px 0 #bd83d9,3px 0 #70baca}
+    40%{transform:translateX(-1px);text-shadow:2px 0 #bd83d9,-2px 0 #70baca}
+    60%{transform:translateX(0);text-shadow:-1px 0 #bd83d9,1px 0 #70baca}}
+
+  .flare{position:fixed;inset:0;z-index:6;opacity:0;pointer-events:none;
+    background:radial-gradient(62% 58% at 50% 44%,#f8f3ff 0%,rgba(248,243,255,.55) 46%,rgba(248,243,255,0) 76%)}
+  .streak{position:fixed;left:0;right:0;top:50%;height:2px;z-index:6;opacity:0;pointer-events:none;
+    background:linear-gradient(transparent,rgba(212,183,238,.95),transparent)}
+  #fx2{position:fixed;inset:0;z-index:7;pointer-events:none}
+
+  @media(max-height:620px) and (min-width:650px){
+    .frame{inset:7vmin 4.6vmin 11vmin}
+    .content{inset:8vmin 9vmin 12vmin}
+    .emblem{width:12vmin;margin-bottom:2vmin}
+    .reticle{width:14vmin;margin-bottom:1.6vmin}
+    .identity{margin-top:2vmin;padding:1.4vmin 0}
+    .identity img{width:6.6vmin;height:7.6vmin}
+    .reveal .type{bottom:9vmin}
+  }
+</style>
+</head>
+<body data-phase="intro">
+<div class="paper" id="paper"></div>
+
+<div id="shell">
+  <div class="frame"></div>
+  <div class="rail"><span>GEMINI / TERMINAL 011</span><i></i><span>ANTIGRAVITY PROTOCOL</span></div>
+
+  <header class="top">
+    <div class="brand">ANTIGRAVITY<span>GEMINI</span><small>反重力终端 / PLAYER PORTAL</small></div>
+    <div class="session"><i></i><span>EL—011<br>GEMINI ARCHIVE</span></div>
+  </header>
+
+  <main class="content">
+    <p class="badge" id="badge">GEMINI ARCHIVE</p>
+    <div class="emblem" id="emblem">
+      <svg viewBox="-150 -150 300 300">
+        <circle class="orbit" r="124"/>
+        <path class="spark" pathLength="1" d="M0-112C10-14 14-10 112 0C14 10 10 14 0 112C-10 14-14 10-112 0C-14-10-10-14 0-112Z"/>
+        <path class="blade" pathLength="1" d="M0-92L6-66L3 72L0 98L-3 72L-6-66Z"/>
+        <path class="cross" pathLength="1" d="M-70 70L70-70M-70-70L70 70"/>
+        <path d="M0-146L4-136L0-126L-4-136Z"/>
+      </svg>
+    </div>
+    <div class="reticle" id="reticle">
+      <svg viewBox="0 0 300 300">
+        <circle class="ring outer" cx="150" cy="150" r="123"/>
+        <circle class="ring inner" cx="150" cy="150" r="101"/>
+        <path d="M150 7V42M150 258V293M7 150H42M258 150H293"/>
+        <circle cx="150" cy="150" r="4"/>
+        <path class="check" pathLength="1" d="M114 149L140 175L191 122"/>
+      </svg>
+      <span id="scanLabel">ALIGNING SIGNATURE</span>
+    </div>
+    <h1 id="heading">反重力终端</h1>
+    <p class="sub" id="sub">ANTIGRAVITY / PLAYER PORTAL</p>
+    <div class="identity" id="identity" hidden>
+      <div class="idpic"><img id="idimg" src="assets/outfits/b1_jiki.png" alt=""></div>
+      <div><span>PLAYER / 001</span><strong id="idname">极其猫</strong>
+        <p id="iden">JIKI NEKO <b>哈基米</b></p></div>
+      <i>✦</i>
+    </div>
+    <p class="reading" id="reading" hidden></p>
+    <p class="hint" id="hint"></p>
+  </main>
+
+  <section class="reveal" id="reveal">
+    <img class="art" id="art" src="assets/outfits/b1_jiki.png" alt="">
+    <div class="shade"></div>
+    <div class="type">
+      <div class="rule"></div>
+      <small>WELCOME TO</small>
+      <div class="big" id="big">ANTIGRAVITY</div>
+      <p>WHERE GRAVITY LOSES ITS ARGUMENT</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="status">
+      <span id="step">00 / 07</span>
+      <p id="log">终端正在苏醒…</p>
+      <small id="logEn">AWAKENING THE ARCHIVE</small>
+    </div>
+    <div class="tools">
+      <button id="skip">跳过 ESC</button>
+      <small>LOCAL SEQUENCE / 启动演出</small>
+    </div>
+    <div class="progress"><i id="prog"></i></div>
+  </footer>
+</div>
+
+<div class="flare" id="flare"></div>
+<div class="streak" id="streak"></div>
+<canvas id="fx2"></canvas>
+<div class="portal" id="portal"><div id="ui"></div></div>
+
+<script src="boot.js"></script>
+<script src="portal.js"></script>
+<script>
+const style = document.createElement('style'); style.textContent = P.CSS; document.head.appendChild(style);
+P.MockUI(document.getElementById('ui'));
+
+const $ = s => document.querySelector(s);
+const q = new URLSearchParams(location.search);
+const E = B.ease;
+
+/* ---------- 角色 / 场景 ---------- */
+const NAMES = {
+  b1_jiki:['极其猫','JIKI NEKO','哈基米'], b2_hao:['豪猫','HAO NEKO','长风衣'],
+  b3_neon:['哈基氖','NEON NEKO','霓虹'], b4_bday:['小笨猫','BIRTHDAY CAT','三岁'],
+  b5_work:['工位摸鱼','OFFICE CAT','代码'], b6_yukata:['浴衣猫','YUKATA CAT','夏日祭'],
+  o1_white:['星夜礼服','STARLIGHT','持剑'], o2_tech:['倒挂机能','TECH DIVE','倒挂'],
+  o3_astro:['星环占星','ASTRO RING','盘坐'], o4_qipao:['黑金旗袍','QIPAO','回眸'],
+  o5_armor:['银白骑士','SILVER KNIGHT','按剑'], o6_gothic:['暗紫哥特','GOTHIC','坠落'],
+  o7_casual:['日常卫衣','CASUAL','抱枕'], o8_coat:['白大衣回眸','WHITE COAT','回望'],
+  o9_dive:['俯冲忍者','DIVE','俯冲'], o10_sleep:['蜷缩安眠','SLEEP','熟睡'],
+  o11_hanfu:['引星汉服','HANFU','托星'], o12_military:['军装女王','MILITARY','侧坐'],
+  o13_katana:['和风斩击','KATANA','斩击']
+};
+const CHAR = q.get('char') || 'b1_jiki';
+/* 注意：这里刻意不读 ?scene= —— 那个参数是插件给 T4 用的全局配置，
+   换模板时它会原样带过来，会让终幕莫名出现 T4 的场景插画。
+   想用整幅场景收尾，请显式传 ?bg=sc4_moon。 */
+const BG = q.get('bg') || '';
+const info = NAMES[CHAR] || [CHAR, CHAR.toUpperCase(), ''];
+const charSrc = 'assets/outfits/' + CHAR + '.png';
+
+$('#idimg').src = charSrc;
+$('#idname').textContent = info[0];
+$('#iden').innerHTML = info[1] + (info[2] ? ' <b>' + info[2] + '</b>' : '');
+const art = $('#art');
+if (BG) {
+  art.src = 'assets/scenes/' + BG + '.png';
+  art.classList.add('scene');
+  art.onerror = () => { art.classList.remove('scene'); art.src = charSrc; };
+} else art.src = charSrc;
+
+/* ---------- 七个阶段 ---------- */
+const PH = [
+  { id:'intro',    t:0,   badge:'GEMINI ARCHIVE',           title:'反重力终端',        en:'ANTIGRAVITY / PLAYER PORTAL',     log:'终端正在苏醒…',                   logEn:'AWAKENING THE ARCHIVE',            p:.04 },
+  { id:'access',   t:1.3, badge:'01 / ACCESS PERMISSION',   title:'需要访问许可',      en:'ACCESS PERMISSION REQUIRED',      log:'自动握手：无需确认，直接接入',    logEn:'AUTO HANDSHAKE / NO CONFIRMATION',  p:.16 },
+  { id:'identity', t:2.4, badge:'02 / PLAYER IDENTITY',     title:'身份资料确认',      en:'IDENTITY VERIFICATION',           log:'角色档案已匹配，正在确认身份',    logEn:'PLAYER RECORD MATCHED',            p:.32 },
+  { id:'request',  t:3.7, badge:'03 / ESTABLISHING SESSION',title:'接收访问需求',      en:'ACCESS REQUEST RECEIVED',         log:'星核已响应，正在建立共鸣通道…',   logEn:'ESTABLISHING RESONANCE',           p:.49 },
+  { id:'reading',  t:4.9, badge:'04 / READING THE ARCHIVE', title:'开始读取权限',      en:'READING PLAYER ARCHIVE',          log:'读取角色档案，校准四芒星印记…',   logEn:'READING ARCHIVE / ALIGNING SIGNATURE', p:.69 },
+  { id:'verified', t:6.4, badge:'05 / IDENTITY VERIFIED',   title:'读取完毕 · 核验通过',en:'READ COMPLETE / IDENTITY VERIFIED',log:'身份已确认，反重力通路开启',     logEn:'SIGNATURE VERIFIED / PASSAGE OPEN', p:.87 },
+  { id:'welcome',  t:7.4, badge:'WELCOME BACK',             title:'欢迎回来，哈基米',  en:'JIKI NEKO / EMBERS OF THE SKY',   log:'欢迎进入反重力终端',              logEn:'WELCOME TO ANTIGRAVITY',           p:1 },
+  { id:'complete', t:9.0, badge:'ANTIGRAVITY',              title:'长夜，自此启程',    en:'GEMINI / PLAYER PORTAL',          log:'启动演出已完成',                  logEn:'LOCAL SEQUENCE COMPLETE',          p:1 }
+];
+const TOTAL = 10.4;
+
+const badge=$('#badge'), heading=$('#heading'), sub=$('#sub'), hint=$('#hint');
+const identity=$('#identity'), reading=$('#reading'), step=$('#step'), log=$('#log'), logEn=$('#logEn');
+const prog=$('#prog'), paper=$('#paper'), emblem=$('#emblem'), scanLabel=$('#scanLabel');
+const shell=$('#shell'), reveal=$('#reveal'), big=$('#big'), content=$('.content');
+const flare=$('#flare'), streak=$('#streak');
+const portal=$('#portal'), fx2=$('#fx2'), f2=fx2.getContext('2d');
+
+function sizeFx(){
+  const d = Math.min(2, devicePixelRatio || 1);
+  fx2.width = innerWidth * d; fx2.height = innerHeight * d;
+  fx2.style.width = innerWidth + 'px'; fx2.style.height = innerHeight + 'px';
+  f2.setTransform(d, 0, 0, d, 0, 0);
+}
+sizeFx(); addEventListener('resize', sizeFx);
+
+B.init({ duration: TOTAL });
+B.holdEnd = .2;
+if (q.has('freeze')) document.body.classList.add('frozen');
+
+/* 星场：浅色阶段隐形，深色阶段才亮 */
+const stars = B.Stars(110, { up:true, speed:9, alpha:.85, minR:.35, maxR:1.5 });
+
+/* 打字机 */
+function type(el, text, step){
+  el.replaceChildren();
+  [...text].forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.className = 'glyph';
+    s.textContent = ch === ' ' ? '\u00a0' : ch;
+    s.style.setProperty('--dl', (i * step).toFixed(3) + 's');
+    el.appendChild(s);
+  });
+}
+
+let cur = null, lastHex = -1, sparked = false, echoed = false, lastT = 0, sparks = null;
+
+function phaseAt(t){
+  let p = PH[0];
+  for (const x of PH) if (t >= x.t) p = x;
+  return p;
+}
+
+function apply(p){
+  if (cur === p.id) return;
+  cur = p.id;
+  document.body.dataset.phase = p.id;
+  badge.textContent = p.badge;
+  type(heading, p.title, .04);
+  type(sub, p.en, .012);
+  log.textContent = p.log;
+  logEn.textContent = p.logEn;
+  step.textContent = String(Math.min(PH.indexOf(p), 7)).padStart(2, '0') + ' / 07';
+  prog.style.transform = 'scaleX(' + p.p + ')';
+  identity.hidden = p.id !== 'identity';
+  reading.hidden = p.id !== 'reading';
+  scanLabel.textContent = p.id === 'verified' ? 'SIGNATURE VERIFIED' : 'ALIGNING SIGNATURE';
+  hint.textContent =
+    p.id === 'access'   ? '无需点击，序列自动继续' :
+    p.id === 'identity' ? '角色档案已就绪' :
+    p.id === 'reading'  ? '正在读取本地演出序列，不涉及真实账号' :
+    p.id === 'welcome'  ? '长夜未尽，余烬长明。' : '';
+}
+
+B.onFrame = (t, ctx, w, h) => {
+  /* 循环回到 0 时重置一次性事件 */
+  if (t < lastT) { sparked = false; echoed = false; sparks = null; }
+  lastT = t;
+
+  const p = phaseAt(t);
+  apply(p);
+
+  /* 1. 明暗：浅色档案 ↔ 深色星空 */
+  const light = Math.min(1, B.seg(t, 1.22, 1.72, E.inOut)) * (1 - B.seg(t, 6.88, 7.3, E.inOut));
+  paper.style.opacity = light;
+  document.body.classList.toggle('tone-dark', light < .5);
+  const starMult = (1 - light) * (1 - B.seg(t, 9.0, 9.5));
+
+  /* 2. 徽记描线 */
+  if (p.id === 'intro') {
+    emblem.style.setProperty('--d1', 1 - B.seg(t, .15, 1.15, E.out));
+    emblem.style.setProperty('--d2', 1 - B.seg(t, .35, 1.25, E.out));
+    emblem.style.setProperty('--d3', 1 - B.seg(t, .6, 1.3, E.out));
+  } else if (p.id === 'request') {
+    const k = t - 3.7;
+    emblem.style.setProperty('--d1', 1 - B.seg(k, .05, 1.0, E.out));
+    emblem.style.setProperty('--d2', 1 - B.seg(k, .25, 1.15, E.out));
+    emblem.style.setProperty('--d3', 1 - B.seg(k, .45, 1.2, E.out));
+  }
+
+  /* 3. 十六进制读数 */
+  if (p.id === 'reading') {
+    const tick = Math.floor((t - 4.9) * 10);
+    if (tick !== lastHex) {
+      lastHex = tick;
+      let s = '';
+      for (let i = 0; i < 6; i++) {
+        s += ((tick * 173 + i * 3989 + 0xE1A0) % 65536).toString(16).toUpperCase().padStart(4, '0');
+        if (i < 5) s += '  ';
+      }
+      reading.textContent = s;
+    }
+  } else lastHex = -1;
+
+  /* 4. 核验火花 + 白光 */
+  if (p.id === 'verified' && !sparked) {
+    sparked = true;
+    sparks = B.Sparks(w * .5, h * .42, 46, { spd: 300, life: 1.05, color: '#efe4ff' });
+    flare.style.transition = 'none';
+    flare.style.opacity = .42;
+    requestAnimationFrame(() => {
+      flare.style.transition = 'opacity .5s ease-out';
+      flare.style.opacity = 0;
+    });
+  }
+
+  /* 5. 星场 + 核验火花 */
+  stars.update(1 / 60, t);
+  stars.draw(ctx, t, starMult);
+  if (sparks) {
+    if (sparks.update(1 / 60)) sparks.draw(ctx);
+    else sparks = null;
+  }
+
+  /* 6. 终幕揭幕 */
+  content.style.opacity = 1 - B.seg(t, 7.2, 7.7);
+  const rv = B.seg(t, 7.22, 8.0, E.out);
+  reveal.style.opacity = rv;
+  if (rv > 0) {
+    art.style.transform = art.classList.contains('scene') ? '' :
+      'translateX(-50%) scale(' + (1.07 - rv * .07) + ')';
+    art.style.opacity = .25 + rv * .75;
+    art.style.filter = art.classList.contains('scene')
+      ? 'saturate(.9) brightness(' + (.55 + rv * .27) + ')'
+      : 'saturate(' + (.4 + rv * .6) + ') drop-shadow(0 0 6vmin rgba(110,150,255,.28))';
+  }
+  if (t >= 8.55 && !echoed) {
+    echoed = true;
+    big.classList.add('echo');
+    streak.style.transition = 'none';
+    streak.style.transform = 'scaleX(.1)';
+    streak.style.opacity = 0;
+    requestAnimationFrame(() => {
+      streak.style.transition = 'opacity .6s,transform .6s cubic-bezier(.2,.8,.2,1)';
+      streak.style.opacity = .55;
+      streak.style.transform = 'scaleX(1)';
+      setTimeout(() => { streak.style.opacity = 0; }, 420);
+    });
+  }
+
+  /* 7. 门开 → 真界面 */
+  const k = .06 * B.seg(t, 9.0, 9.35, E.out) + .94 * B.seg(t, 9.35, 10.25, E.inOut);
+  portal.style.clipPath = P.circle(k, w, h, { cx: .5, cy: .5 });
+  portal.style.opacity = k > 0 ? 1 : 0;
+  shell.style.opacity = 1 - B.seg(t, 9.0, 9.75);
+
+  /* 门框辉光 */
+  f2.clearRect(0, 0, w, h);
+  if (k > 0 && k < 1) {
+    const maxR = Math.hypot(w * .5, h * .5) * 1.02;
+    const r = k * maxR;
+    const fade = 1 - B.seg(t, 9.9, 10.35);
+    if (fade > 0) {
+      f2.save();
+      f2.globalCompositeOperation = 'lighter';
+      f2.strokeStyle = 'rgba(150,120,210,' + (.18 * fade) + ')';
+      f2.shadowBlur = 70; f2.shadowColor = '#8f6fd0';
+      f2.lineWidth = 14;
+      f2.beginPath(); f2.arc(w * .5, h * .5, r, 0, 7); f2.stroke();
+      f2.strokeStyle = 'rgba(230,214,255,' + (.9 * fade) + ')';
+      f2.shadowBlur = 26; f2.shadowColor = '#cbb4ee';
+      f2.lineWidth = 1.8;
+      f2.beginPath(); f2.arc(w * .5, h * .5, r, 0, 7); f2.stroke();
+      f2.globalAlpha = .8 * fade;
+      f2.fillStyle = 'rgba(240,232,255,.95)';
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + t * .3;
+        B.starPath(f2, w * .5 + Math.cos(a) * r, h * .5 + Math.sin(a) * r,
+          9 + Math.sin(t * 3 + i) * 2.4, a);
+        f2.fill();
+      }
+      f2.globalAlpha = 1;
+      f2.restore();
+    }
+  }
+
+  /* 8. 插件模式：最后让出透明底，真应用透出来 */
+  if (B.plugin && t > 9.2) document.body.style.background = 'transparent';
+};
+
+/* 跳过 = 快进到揭幕，而不是直接黑屏 */
+B.finish = () => { B.t = Math.max(B.t, 8.9); B.playing = true; };
+$('#skip').addEventListener('click', () => B.finish());
+
+B.replay = () => {
+  B.t = 0; B.playing = true;
+  cur = null; lastHex = -1; sparked = false; echoed = false; lastT = 0;
+  sparks = null;
+  document.body.style.background = '';
+  document.body.classList.remove('tone-dark');
+  shell.style.opacity = 1;
+  content.style.opacity = 1;
+  reveal.style.opacity = 0;
+  portal.style.clipPath = '';
+  portal.style.opacity = 0;
+  big.classList.remove('echo');
+  flare.style.opacity = 0;
+  streak.style.opacity = 0;
+  f2.clearRect(0, 0, innerWidth, innerHeight);
+};
+</script>
+</body>
+</html>

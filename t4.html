@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T4 · 夜风</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:#05060b}
+  .stage{z-index:1}
+  .scene{
+    position:absolute;inset:-4%;
+    will-change:transform,opacity,filter;
+  }
+  .scene img{
+    width:100%;height:100%;object-fit:cover;object-position:50% 14%;display:block;
+    filter:saturate(1.04) contrast(1.02);
+  }
+  .vignette{
+    position:fixed;inset:0;z-index:3;pointer-events:none;
+    background:
+      radial-gradient(78% 66% at 50% 44%, transparent 38%, rgba(4,5,12,.62) 100%),
+      linear-gradient(to top, rgba(4,5,12,.72) 0%, transparent 26%);
+  }
+  .grain{
+    position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.16;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.5'/></svg>");
+    mix-blend-mode:overlay;
+  }
+  /* 左下角字标 */
+  .title{
+    left:7.5vmin;right:auto;bottom:11vmin;text-align:left;
+    position:fixed;
+  }
+  .title .word{font-size:clamp(16px,2.5vmin,34px);letter-spacing:.44em;text-indent:.44em;text-shadow:0 2px 26px rgba(0,0,0,.8)}
+  .title .sub{margin-top:1.4vmin;letter-spacing:.22em;font-size:clamp(11px,1.5vmin,17px);color:rgba(226,238,255,.86);text-shadow:0 2px 14px rgba(0,0,0,.85)}
+  .rule{
+    width:0;height:1px;margin:1.8vmin 0 1.6vmin;
+    background:linear-gradient(to right,rgba(180,215,255,.9),rgba(180,215,255,0));
+  }
+  .warm{
+    position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;
+    background:radial-gradient(42% 40% at 62% 42%, rgba(255,186,110,.30), transparent 70%);
+    mix-blend-mode:screen;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="scene" id="scene"><img id="img" src="assets/scenes/sc1_steps.png" alt=""></div>
+</div>
+<div class="warm" id="warm"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<div class="title" id="title">
+  <div class="word">ANTIGRAVITY</div>
+  <div class="rule" id="rule"></div>
+  <div class="sub">the night forgot to pull us down</div>
+</div>
+
+<script src="boot.js"></script>
+<script>
+const scene = document.getElementById('scene');
+const img   = document.getElementById('img');
+const warm  = document.getElementById('warm');
+const titleEl = document.getElementById('title');
+const word  = titleEl.querySelector('.word');
+const sub   = titleEl.querySelector('.sub');
+const rule  = document.getElementById('rule');
+const E = B.ease;
+
+/* ?scene=sc2_roof */
+const SC = new URLSearchParams(location.search).get('scene');
+if (SC) img.src = `assets/scenes/${SC}.png`;
+
+let motes = [], starz = [];
+
+B.init({ duration: 7.2 });
+
+B.onFrame = (t, ctx, w, h) => {
+  if (!motes.length) {
+    motes = B.Stars(70, { up: true, speed: 7, alpha: .55, maxR: 1.5 }).list;
+    starz = B.Stars(9, { up: true, speed: 3.2, alpha: .85, minR: 1.1, maxR: 2.2 }).list;
+  }
+
+  /* 1. 由黑中亮起：模糊 → 清晰，缓慢推进 */
+  const rev = B.seg(t, .15, 3.1, E.out);
+  const push = 1.02 + B.seg(t, 0, 9, x => x) * .05;
+  img.style.filter = `saturate(${.6 + rev * .45}) contrast(${1.12 - rev * .1}) brightness(${.25 + rev * .78}) blur(${(1 - rev) * 14}px)`;
+  scene.style.transform = `scale(${push})`;
+  scene.style.opacity = B.clamp(rev * 1.5);
+
+  /* 2. 暖光呼吸 */
+  const wg = B.seg(t, .9, 3.4, E.out);
+  warm.style.opacity = wg * (.55 + Math.sin(t * .9) * .12);
+
+  /* 3. 上飘的尘与星 */
+  const fa = B.seg(t, 1.4, 3.2);
+  for (const m of motes) {
+    m.y -= m.v * .05; m.x += m.dx * .016;
+    if (m.y < -20) { m.y = h + 20; m.x = Math.random() * w; }
+    const tw = .5 + .5 * Math.sin(t * m.f + m.p);
+    ctx.globalAlpha = m.a * tw * fa;
+    ctx.fillStyle = '#ffe6c4';
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill();
+  }
+  for (const s of starz) {
+    s.y -= s.v * .05; s.x += s.dx * .012;
+    if (s.y < -30) { s.y = h + 30; s.x = Math.random() * w; }
+    const tw = .55 + .45 * Math.sin(t * s.f * .7 + s.p);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = tw * fa * .8;
+    ctx.shadowBlur = 18; ctx.shadowColor = '#cfe4ff';
+    ctx.fillStyle = 'rgba(232,244,255,.95)';
+    B.starPath(ctx, s.x, s.y, s.r * 2.6, t * .25 + s.p);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+
+  /* 4. 字标 */
+  const tw2 = B.seg(t, 3.5, 4.9, E.outQuint);
+  word.style.opacity = tw2;
+  word.style.letterSpacing = word.style.textIndent = (.9 - tw2 * .46) + 'em';
+  word.style.transform = `translateY(${(1 - tw2) * 1.4}vmin)`;
+  rule.style.width = (B.seg(t, 4.0, 5.2, E.outQuint) * 30) + 'vmin';
+  const sb = B.seg(t, 4.4, 5.5);
+  sub.style.opacity = sb * .9;
+  sub.style.letterSpacing = (.36 - sb * .14) + 'em';
+
+  /* 5. 收尾 */
+  const fade = 1 - B.seg(t, 6.9, 7.25);
+  titleEl.style.opacity = fade;
+  document.querySelector('.scene').style.opacity = B.clamp(rev * 1.5) * fade;
+};
+</script>
+</body>
+</html>

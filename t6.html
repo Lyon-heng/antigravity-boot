@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T6 · 裂隙</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:#03040a}
+  #fx2{position:fixed;inset:0;z-index:6;pointer-events:none}
+  .hint{position:fixed;left:0;right:0;top:14vmin;text-align:center;z-index:7;
+    font-size:1.5vmin;letter-spacing:.5em;color:rgba(190,215,255,.5);opacity:0;text-indent:.5em}
+</style>
+</head>
+<body>
+<div class="portal" id="portal"><div id="ui"></div></div>
+<canvas id="fx2"></canvas>
+<div class="hint" id="hint">CUTTING THE VEIL</div>
+
+<script src="boot.js"></script>
+<script src="portal.js"></script>
+<script>
+const style = document.createElement('style'); style.textContent = P.CSS; document.head.appendChild(style);
+P.MockUI(document.getElementById('ui'));
+
+const portal = document.getElementById('portal');
+const fx2 = document.getElementById('fx2');
+const f2 = fx2.getContext('2d');
+const hint = document.getElementById('hint');
+const E = B.ease;
+
+B.init({ duration: 6.2 });
+function sizeFx(){
+  const d = Math.min(2, devicePixelRatio || 1);
+  fx2.width = innerWidth * d; fx2.height = innerHeight * d;
+  fx2.style.width = innerWidth + 'px'; fx2.style.height = innerHeight + 'px';
+  f2.setTransform(d, 0, 0, d, 0, 0);
+}
+sizeFx(); addEventListener('resize', sizeFx);
+
+B.onFrame = (t, ctx, w, h) => {
+  const cx = w * .5, cy = h * .5;
+
+  /* 1. 发丝般的亮线出现 */
+  const cut = B.seg(t, .3, 1.35, E.inOut);
+  const glow = B.seg(t, .3, .9, E.out);
+
+  /* 2. 开缝 */
+  const k = .02 * B.seg(t, .5, 1.4, E.out)
+          + .18 * B.seg(t, 1.4, 2.5, E.inOut)
+          + .80 * B.seg(t, 2.5, 5.4, E.inOut);
+
+  portal.style.clipPath = P.slit(k, w, h, { cx: .5, cy: .5, minW: .0035, minH: .1 });
+  portal.style.opacity = k > 0 ? 1 : 0;
+
+  /* 3. 画面抖动 */
+  const shake = (1 - B.seg(t, 1.35, 2.3)) * (t > 1.3 ? 7 : 0);
+  const sx = Math.sin(t * 73) * shake, sy = Math.cos(t * 61) * shake * .6;
+  portal.style.transform = `translate(${sx}px,${sy}px)`;
+
+  /* 4. 裂隙光 */
+  f2.clearRect(0, 0, w, h);
+  const fade = 1 - B.seg(t, 5.4, 6.1);
+  if (fade > 0 && t < 5.9) {
+    const halfW = (w * (.0035 + k * k * 1.15)) / 2;
+    const halfH = (h * (.1 + Math.min(1, k * 2.4) * 1.6)) / 2;
+    const l = cx - halfW + sx, r = cx + halfW + sx;
+    const top = Math.max(-h, cy - halfH) + sy, bot = Math.min(h * 2, cy + halfH) + sy;
+
+    f2.save();
+    f2.globalCompositeOperation = 'lighter';
+
+    /* 两条边缘 */
+    for (const x of [l, r]) {
+      f2.strokeStyle = `rgba(140,180,255,${.55 * fade})`;
+      f2.shadowBlur = 60; f2.shadowColor = '#6fa4ff';
+      f2.lineWidth = 14;
+      f2.beginPath(); f2.moveTo(x, top); f2.lineTo(x, bot); f2.stroke();
+      f2.strokeStyle = `rgba(235,246,255,${.98 * fade})`;
+      f2.shadowBlur = 24; f2.shadowColor = '#cfe4ff';
+      f2.lineWidth = 1.8;
+      f2.beginPath(); f2.moveTo(x, top); f2.lineTo(x, bot); f2.stroke();
+    }
+
+    /* 上下封口 */
+    for (const y of [top, bot]) {
+      const grd = f2.createLinearGradient(l, y, r, y);
+      grd.addColorStop(0, 'rgba(180,215,255,0)');
+      grd.addColorStop(.5, `rgba(235,246,255,${.95 * fade})`);
+      grd.addColorStop(1, 'rgba(180,215,255,0)');
+      f2.strokeStyle = grd; f2.lineWidth = 1.6; f2.shadowBlur = 20; f2.shadowColor = '#cfe4ff';
+      f2.beginPath(); f2.moveTo(l, y); f2.lineTo(r, y); f2.stroke();
+    }
+
+    /* 开缝瞬间的星芒 */
+    if (t > 1.3 && t < 2.6) {
+      const a = (1 - B.seg(t, 1.3, 2.6));
+      f2.globalAlpha = a;
+      f2.fillStyle = 'rgba(240,250,255,.95)';
+      B.starPath(f2, cx, cy, 26 * a + 6, t * .8);
+      f2.fill();
+      f2.globalAlpha = 1;
+    }
+    f2.restore();
+  }
+
+  /* 5. 顶上的小字 */
+  const hi = B.seg(t, .6, 1.4) * (1 - B.seg(t, 1.6, 2.2));
+  hint.style.opacity = hi;
+
+  /* 6. 收尾：门满后保持（= 真界面） */
+  if (k >= .999) portal.style.transform = 'none';
+};
+</script>
+</body>
+</html>

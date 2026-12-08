@@ -1,0 +1,12 @@
+# 本地草稿 / 内部记录
+.workbuddy/
+
+# 打包产物（由源码 + install.cjs 生成，见 PLUGIN.md）
+release/
+
+# 依赖与临时文件
+node_modules/
+*.tmp
+*.log
+Thumbs.db
+.DS_Store

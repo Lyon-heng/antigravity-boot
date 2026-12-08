@@ -1,0 +1,70 @@
+[
+  {
+    "url": "t1.html?freeze=3.2",
+    "out": "promo/assets/t1-burst.png"
+  },
+  {
+    "url": "t2.html?freeze=3.0",
+    "out": "promo/assets/t2-float.png"
+  },
+  {
+    "url": "t3.html?freeze=1.3",
+    "out": "promo/assets/t3-slash.png"
+  },
+  {
+    "url": "t3.html?freeze=2.35",
+    "out": "promo/assets/t3-color.png"
+  },
+  {
+    "url": "t5.html?freeze=4.6",
+    "out": "promo/assets/t5-portal.png"
+  },
+  {
+    "url": "t6.html?freeze=4.6",
+    "out": "promo/assets/t6-slit.png"
+  },
+  {
+    "url": "t7.html?freeze=3.0",
+    "out": "promo/assets/t7-iris.png"
+  },
+  {
+    "url": "t8.html?freeze=4.6",
+    "out": "promo/assets/t8-danmaku.png"
+  },
+  {
+    "url": "t9.html?freeze=3.6",
+    "out": "promo/assets/t9-pet.png"
+  },
+  {
+    "url": "t10.html?freeze=2.2",
+    "out": "promo/assets/t10-cards.png"
+  },
+  {
+    "url": "t11.html?freeze=2.9",
+    "out": "promo/assets/t11-archive.png"
+  },
+  {
+    "url": "t11.html?freeze=8.4",
+    "out": "promo/assets/t11-welcome.png"
+  },
+  {
+    "url": "t4.html?scene=sc4_moon&freeze=3.0",
+    "out": "promo/assets/t4-moon.png"
+  },
+  {
+    "url": "t1.html?freeze=4.6",
+    "out": "promo/assets/t1-burst2.png"
+  },
+  {
+    "url": "t2.html?freeze=3.8",
+    "out": "promo/assets/t2-float2.png"
+  },
+  {
+    "url": "t8.html?freeze=6.2",
+    "out": "promo/assets/t8-danmaku2.png"
+  },
+  {
+    "url": "t9.html?freeze=4.6",
+    "out": "promo/assets/t9-pet2.png"
+  }
+]

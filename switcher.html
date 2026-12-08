@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AG Boot Switcher</title>
+<style>
+  :root{--bg:#0a0e18;--card:#111827;--line:rgba(140,180,255,.16);--cyan:#8fd8ff;--dim:#8b98b0}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:linear-gradient(180deg,#101a2e,#080b14);
+    color:#e8eefc;font-family:"Inter","Segoe UI",system-ui,"Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;user-select:none;
+  }
+  .top{height:52px;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);-webkit-app-region:drag}
+  .top button,.top .hint{-webkit-app-region:no-drag}
+  .top h1{font-size:14px;font-weight:400;letter-spacing:.16em}
+  .top h1 span{color:var(--cyan)}
+  .top .hint{margin-left:auto;font-size:10px;color:var(--dim);letter-spacing:.08em}
+  .top .x{margin-left:14px;width:24px;height:24px;border-radius:6px;border:1px solid var(--line);
+    background:transparent;color:#cfe0ff;cursor:pointer;font-size:13px;line-height:1}
+  .tabs{display:flex;gap:6px;padding:12px 20px 0}
+  .tabs button{
+    appearance:none;border:1px solid var(--line);background:rgba(150,190,255,.05);
+    color:#9fb2d2;font:inherit;font-size:11px;letter-spacing:.12em;
+    padding:6px 14px;border-radius:7px;cursor:pointer;
+  }
+  .tabs button.on{background:rgba(150,190,255,.18);color:#fff;border-color:rgba(150,190,255,.45)}
+  .list{padding:12px 20px;height:calc(100% - 52px - 40px - 62px);overflow:auto}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .item{
+    position:relative;border:1px solid var(--line);border-radius:9px;overflow:hidden;
+    background:var(--card);cursor:pointer;transition:.2s;height:104px;
+  }
+  .item:hover{border-color:rgba(150,190,255,.55);transform:translateY(-2px)}
+  .item.on{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 8px 22px -8px rgba(80,150,255,.7)}
+  .pv{position:relative;height:88px;background:#04060c;overflow:hidden}
+  .pv iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:top left;pointer-events:none;opacity:.92}
+  .item.on .pv iframe{opacity:1}
+  .item img{width:100%;height:88px;object-fit:contain;display:block;background:#080b14}
+  .item .n{position:absolute;left:0;right:0;bottom:0;padding:5px 6px;text-align:center;
+    font-size:9.5px;letter-spacing:.04em;color:#c8d6ee;
+    background:linear-gradient(to top,rgba(8,11,20,.96),rgba(8,11,20,.3))}
+  .item .code{position:absolute;left:5px;top:5px;font-size:8px;letter-spacing:.08em;
+    color:rgba(180,205,255,.6);background:rgba(4,6,12,.6);padding:2px 5px;border-radius:4px}
+  .empty{padding:40px;text-align:center;color:var(--dim);font-size:12px;line-height:2}
+  .bottom{
+    height:62px;border-top:1px solid var(--line);display:flex;align-items:center;
+    gap:14px;padding:0 20px;background:rgba(6,9,16,.7)
+  }
+  .cur{font-size:11px;color:var(--dim);letter-spacing:.06em}
+  .cur b{color:#e8eefc;font-weight:400}
+  .apply{
+    margin-left:auto;appearance:none;border:0;border-radius:8px;cursor:pointer;
+    background:linear-gradient(100deg,#7fb0ff,#a48cff);color:#08101c;
+    font:inherit;font-size:11.5px;font-weight:600;letter-spacing:.14em;
+    padding:9px 22px;
+  }
+  .apply:hover{filter:brightness(1.12)}
+  .msg{font-size:10px;color:#9fe0b0;opacity:0;transition:opacity .3s;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>ANTIGRAVITY <span>BOOT</span> · 切换器</h1>
+  <span class="hint">卡片内实时播放 · Ctrl+Alt+Shift+B 呼出 / Esc 关闭</span>
+  <button class="x" id="x">×</button>
+</div>
+<div class="tabs">
+  <button data-tab="tpl" class="on">模板</button>
+  <button data-tab="char">角色</button>
+  <button data-tab="scene">场景</button>
+</div>
+<div class="list" id="list"></div>
+<div class="bottom">
+  <div class="cur" id="cur"></div>
+  <div class="msg" id="msg">已保存，下次启动生效</div>
+  <button class="apply" id="apply">应用</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const TPL = [
+    ['t1','星辉序曲'],['t2','失重'],['t3','双剑开刃'],['t4','夜风'],['t5','星门'],
+    ['t6','裂隙'],['t7','虹膜'],['t8','弹幕'],['t9','桌宠'],['t10','请选择哈基米'],
+    ['t11','接入核验']
+  ];
+  const CHAR = [
+    ['b1_jiki','极其猫基础款'],['b2_hao','豪猫风衣'],['b3_neon','哈基氖'],
+    ['b4_bday','三岁生日'],['b5_work','工位摸鱼'],['b6_yukata','夏日祭浴衣'],
+    ['o1_white','星夜礼服'],['o2_tech','倒挂机能'],['o3_astro','星环占星'],
+    ['o4_qipao','黑金旗袍'],['o5_armor','银白骑士'],['o6_gothic','暗紫哥特'],
+    ['o7_casual','日常卫衣'],['o8_coat','白大衣回眸'],['o9_dive','俯冲忍者'],
+    ['o10_sleep','蜷缩安眠'],['o11_hanfu','引星汉服'],['o12_military','军装女王'],
+    ['o13_katana','和风斩击']
+  ];
+  const SCENE = [
+    ['sc1_steps','夜巷石阶'],['sc2_roof','天台星坠'],['sc3_rain','雨夜逆雨'],['sc4_moon','月街花上']
+  ];
+
+  const q = new URLSearchParams(location.search || '');
+  const state = { tpl:q.get('tpl')||'t1', char:q.get('char')||'', scene:q.get('scene')||'' };
+  let tab = q.get('tab') || 'tpl';
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  const list = document.getElementById('list');
+  const cur = document.getElementById('cur');
+  const msg = document.getElementById('msg');
+
+  function srcFor(kind, code){
+    if(kind==='char') return 't1.html?char='+encodeURIComponent(code);
+    if(kind==='scene') return 't4.html?scene='+encodeURIComponent(code);
+    if(code==='t4') return 't4.html?scene=sc2_roof';
+    if(code==='t9') return 't9.html';
+    if(code==='t10') return 't10.html';
+    return code+'.html';
+  }
+  function data(){ return tab==='tpl'?TPL : tab==='char'?CHAR : SCENE; }
+  function render(){
+    const items = data();
+    list.innerHTML = '';
+    if(tab==='scene'){
+      const d=document.createElement('div'); d.className='empty';
+      d.innerHTML='场景只用于 T4「夜风」。<br>如果模板不是 t4，场景不会生效。';
+      list.appendChild(d);
+    }
+    const grid=document.createElement('div'); grid.className='grid';
+    items.forEach(([code,label])=>{
+      const el=document.createElement('div'); el.className='item';
+      if(state[tab]===code) el.classList.add('on');
+      el.innerHTML=`<div class="pv"><iframe src="${srcFor(tab,code)}" scrolling="no" loading="lazy"></iframe></div><div class="n">${label}</div><div class="code">${code}</div>`;
+      el.addEventListener('click',()=>{
+        state[tab]=code;
+        msg.style.opacity=0;
+        render();
+      });
+      grid.appendChild(el);
+    });
+    list.appendChild(grid);
+    requestAnimationFrame(()=>{
+      list.querySelectorAll('.pv').forEach(pv=>{
+        const f=pv.querySelector('iframe');
+        if(f) f.style.transform='scale('+(pv.clientWidth/1280)+')';
+      });
+    });
+    cur.innerHTML = `当前：<b>${state.tpl}</b>${state.char?' · <b>'+state.char+'</b>':''}${state.scene?' · <b>'+state.scene+'</b>':''}`;
+  }
+  document.querySelectorAll('.tabs button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on'); tab=b.dataset.tab; render();
+    });
+  });
+  function close(){ document.title='AG_SWITCH_CLOSE'; }
+  document.getElementById('x').addEventListener('click',close);
+  document.getElementById('apply').addEventListener('click',()=>{
+    const parts=['AG_SWITCH',state.tpl,state.char,state.scene];
+    document.title=parts.join('|');
+    msg.style.opacity=1;
+    setTimeout(()=>{document.title='AG_SWITCH';},1200);
+  });
+  addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  render();
+})();
+</script>
+</body>
+</html>

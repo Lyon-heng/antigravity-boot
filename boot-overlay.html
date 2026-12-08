@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Antigravity Boot</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:transparent;user-select:none;-webkit-user-select:none}
+  #frame{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
+  #drag{position:fixed;top:0;left:0;right:0;height:32px;z-index:10;-webkit-app-region:drag}
+  #fakebtns{
+    position:fixed;top:0;right:0;height:32px;z-index:11;display:flex;align-items:center;
+    background:#070a12;-webkit-app-region:no-drag;
+  }
+  #fakebtns i{
+    width:44px;height:32px;display:flex;align-items:center;justify-content:center;
+    color:#9fb0cd;font:normal 13px/1 "Segoe UI Symbol",system-ui;cursor:default;
+  }
+  #fakebtns i:last-child:hover{background:#c42b1c;color:#fff}
+</style>
+</head>
+<body>
+<iframe id="frame" src="about:blank" allow="autoplay"></iframe>
+<div id="drag"></div>
+<div id="fakebtns"><i>—</i><i>□</i><i id="fakeclose">×</i></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var q = new URLSearchParams(location.search || '');
+  var tpl = /^[a-zA-Z0-9_-]+$/.test(q.get('tpl') || '') ? q.get('tpl') : 't1';
+  var demo = q.get('demo') === '1';
+  var char = q.get('char') || '';
+  var scene = q.get('scene') || '';
+
+  var animDone = false;
+  var hubReady = demo;
+  var finished = false;
+  var hardTimer = null;
+
+  /* 模板 URL：插件模式 + 指定角色/场景 */
+  var parts = [tpl + '.html?plugin=1&once=1'];
+  if (/^[a-zA-Z0-9_-]+$/.test(char)) parts.push('char=' + encodeURIComponent(char));
+  if (/^[a-zA-Z0-9_-]+$/.test(scene)) parts.push('scene=' + encodeURIComponent(scene));
+  document.getElementById('frame').src = parts.join('&');
+
+  function finish(state) {
+    if (finished) return;
+    finished = true;
+    if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
+    document.title = state === 'fail' ? '__AG_BOOT_FAIL__' : '__AG_BOOT_SKIP__';
+  }
+
+  function maybeFinish() {
+    /* 动画播完且主界面已加载，才告诉宿主撤掉覆盖层 */
+    if (animDone && hubReady) finish('skip');
+  }
+
+  /* 宿主（loadingOverlay.js 补丁）在真实界面加载完成时调用 */
+  window.__agHubReady = function () {
+    hubReady = true;
+    maybeFinish();
+  };
+
+  /* 模板播放结束时 postMessage */
+  addEventListener('message', function (e) {
+    if (!e || !e.data || e.data.type !== 'ag-boot-done') return;
+    animDone = true;
+    maybeFinish();
+  });
+
+  document.getElementById('fakeclose').addEventListener('click', function () { finish('skip'); });
+
+  addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish('skip');
+  });
+  addEventListener('click', function () { /* 点击不跳过，避免误触 */ });
+
+  /* 兜底：演示模式 30s、插件模式 18s 后无论如何放行 */
+  hardTimer = setTimeout(function () { finish('fail'); }, demo ? 30000 : 18000);
+})();
+</script>
+</body>
+</html>

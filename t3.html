@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T3 · 双剑开刃</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:#020307}
+  .stage{z-index:1}
+  .plate{position:absolute;width:70vmin;height:76vmin;z-index:1;
+    background:radial-gradient(ellipse at 50% 45%,rgba(2,3,8,.95) 0%,rgba(2,3,8,.75) 40%,rgba(2,3,8,0) 72%)}
+  .hero{z-index:2}
+  .hero img.color{filter:saturate(1.12) contrast(1.05)}
+  .halo{position:absolute;width:104vmin;height:104vmin;border-radius:50%;z-index:0;
+    background:radial-gradient(circle,rgba(120,140,255,.30) 0%,rgba(90,110,255,.12) 34%,transparent 66%);
+    filter:blur(10px);opacity:0;transform:scale(.6)}
+  .flash{position:fixed;inset:0;z-index:6;background:#eaf3ff;opacity:0;pointer-events:none;mix-blend-mode:screen}
+  .rule{height:1px;width:0;margin:2.2vmin auto 0;
+    background:linear-gradient(to right,transparent,rgba(150,200,255,.85),transparent)}
+  .title .sub{color:rgba(222,234,255,.7)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="halo" id="halo"></div>
+  <div class="plate"></div>
+  <div class="hero" id="hero">
+    <img class="line" id="line" src="assets/girl_line_a.png" alt="">
+    <img class="color" id="color" src="assets/girl.png" alt="">
+  </div>
+</div>
+
+<div class="title" id="title">
+  <div class="word">ANTIGRAVITY</div>
+  <div class="rule" id="rule"></div>
+  <div class="sub">two blades, one horizon</div>
+</div>
+<div class="flash" id="flash"></div>
+
+<script src="boot.js"></script>
+<script>
+const hero=document.getElementById('hero');
+const line=document.getElementById('line');
+const color=document.getElementById('color');
+const titleEl=document.getElementById('title');
+const word=titleEl.querySelector('.word');
+const sub=titleEl.querySelector('.sub');
+const rule=document.getElementById('rule');
+const flash=document.getElementById('flash');
+const halo=document.getElementById('halo');
+/* 角色变体 */
+let SIL = false;
+const CH = B.charInfo();
+if (CH) {
+  color.src = CH.color; line.src = CH.color; SIL = true;
+  const fitAspect = () => { if (color.naturalWidth) hero.style.aspectRatio = color.naturalWidth + ' / ' + color.naturalHeight; };
+  color.complete ? fitAspect() : color.addEventListener('load', fitAspect);
+}
+
+const E=B.ease;
+
+/* 剑光轴：CSS linear-gradient(28deg) 的垂直方向 */
+const TH=28*Math.PI/180;
+const NX=Math.sin(TH), NY=-Math.cos(TH);      // 梯度方向（屏幕坐标 y 向下）
+const DX=Math.cos(TH), DY=Math.sin(TH);       // 刀锋方向
+
+let sparks=[], prevT=0;
+
+B.init({duration:5.8});
+B.replay=()=>{B.t=0;B.playing=true;sparks=[];};
+
+B.onFrame=(t,ctx,w,h)=>{
+  const L=Math.abs(w*NX)+Math.abs(h*NY);
+  const C={x:w*.5, y:h*.46};
+
+  /* ---------- 1. 双刃张开 ---------- */
+  const k=B.seg(t,.35,2.15,E.inOutExpo);        // 0 → 1
+  const open=0.5-0.68*k, open2=0.5+0.68*k;      // 两条刀锋在渐变轴上的位置
+  const kk=B.seg(t,.15,.55,E.out);              // 起手
+
+  /* 画面抖动 */
+  const sh=(k>0&&k<1)?(1-k)*6:0;
+  const shx=Math.sin(t*61)*sh, shy=Math.cos(t*47)*sh*.7;
+
+  /* 角色：轻微推近 + 抖动 */
+  hero.style.transform=`translate(${shx}px,${shy-5.5}vmin) scale(${1.06-k*.06})`;
+
+  /* 遮罩：两刃之间的裂隙 */
+  const mA=`${open*100}%`, mB=`${open2*100}%`;
+  const mk=`linear-gradient(28deg, transparent 0%, transparent ${mA}, #000 calc(${mA} + .5%), #000 calc(${mB} - .5%), transparent ${mB}, transparent 100%)`;
+  if(k<=0){line.style.opacity=0;color.style.opacity=0;}
+  else{
+    line.style.opacity=1; line.style.maskImage=line.style.webkitMaskImage=mk;
+    if(SIL) line.style.filter='brightness(.66) saturate(.55) contrast(1.1)';
+    /* 上色：从裂隙中心向外二次展开 */
+    const rv=B.seg(t,1.5,3.2,E.inOut);
+    color.style.opacity=rv>0?1:0;
+    const rc=`radial-gradient(circle at 50% 42%, #000 0 ${rv*120}%, rgba(0,0,0,0) ${rv*120+18}%)`;
+    color.style.maskImage=color.style.webkitMaskImage=
+      rv<=0?mk:`${mk}, ${rc}`;
+    color.style.maskComposite='intersect';
+    color.style.webkitMaskComposite='source-in';
+  }
+
+  /* ---------- 2. 刀锋光 ---------- */
+  const drawBlade=(p,age)=>{
+    const px=C.x+NX*(p-.5)*L, py=C.y+NY*(p-.5)*L;
+    const ex=DX*2200, ey=DY*2200;
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    // 外晕
+    ctx.shadowBlur=48; ctx.shadowColor='rgba(120,170,255,.95)';
+    ctx.strokeStyle=`rgba(110,155,255,${.26*age})`;
+    ctx.lineWidth=44; ctx.beginPath();
+    ctx.moveTo(px-ex,py-ey); ctx.lineTo(px+ex,py+ey); ctx.stroke();
+    // 中层
+    ctx.shadowBlur=26; ctx.shadowColor='rgba(170,205,255,.9)';
+    ctx.strokeStyle=`rgba(185,215,255,${.8*age})`;
+    ctx.lineWidth=9; ctx.beginPath();
+    ctx.moveTo(px-ex,py-ey); ctx.lineTo(px+ex,py+ey); ctx.stroke();
+    // 白芯
+    ctx.shadowBlur=10; ctx.shadowColor='#fff';
+    ctx.strokeStyle=`rgba(255,255,255,${.98*age})`;
+    ctx.lineWidth=2; ctx.beginPath();
+    ctx.moveTo(px-ex,py-ey); ctx.lineTo(px+ex,py+ey); ctx.stroke();
+    ctx.restore();
+  };
+  const age=Math.max(0,1-k*1.05);
+  if(k>0&&age>0){ drawBlade(open,age); drawBlade(open2,age); }
+
+  /* 起手时的两道横扫 */
+  if(kk>0&&kk<1){
+    const sweep=kk*1.6-.3;
+    drawBlade(sweep,(1-kk)*.8);
+    drawBlade(1-sweep,(1-kk)*.8);
+  }
+
+  /* ---------- 3. 闪光 ---------- */
+  const fl=Math.max(0,1-Math.abs(t-.42)/.13)*.55 + Math.max(0,1-Math.abs(t-1.28)/.16)*.3;
+  flash.style.opacity=Math.min(1,fl);
+
+  /* ---------- 4. 裂隙火花 ---------- */
+  if(k>0&&k<.98&&!sparks.length){
+    const px=C.x+NX*(open-.5)*L, py=C.y+NY*(open-.5)*L;
+    sparks.push(B.Sparks(px,py,36,{spd:250,life:.9,color:'#dfeeff'}));
+    const px2=C.x+NX*(open2-.5)*L, py2=C.y+NY*(open2-.5)*L;
+    sparks.push(B.Sparks(px2,py2,36,{spd:250,life:.9,color:'#dfeeff'}));
+  }
+  for(const s of sparks){s.update(1/60);s.draw(ctx);}
+  sparks=sparks.filter(s=>s.ps.some(p=>p.age<p.l));
+
+  /* ---------- 5. 光晕 ---------- */
+  const hs=B.seg(t,1.4,3.4,E.out);
+  halo.style.opacity=hs*.52;
+  halo.style.transform=`scale(${.6+hs*.42}) translateY(-4vmin)`;
+
+  /* ---------- 6. 标题 ---------- */
+  const tw=B.seg(t,2.9,4.2,E.outQuint);
+  word.style.opacity=tw;
+  word.style.letterSpacing=word.style.textIndent=(1.1-tw*.58)+'em';
+  word.style.transform=`translateY(${(1-tw)*1.6}vmin)`;
+  rule.style.width=(B.seg(t,3.5,4.6,E.outQuint)*26)+'vmin';
+  const sb=B.seg(t,3.9,4.9);
+  sub.style.opacity=sb;
+  sub.style.letterSpacing=(.34-sb*.14)+'em';
+
+  const fade=1-B.seg(t,5.6,5.95);
+  titleEl.style.opacity=fade;
+  hero.style.opacity=fade;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T9 · 桌宠</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:#080b14}
+  #fx2{position:fixed;inset:0;z-index:7;pointer-events:none}
+  .desk{
+    position:fixed;inset:0;z-index:1;
+    background:
+      radial-gradient(110% 70% at 50% 110%,rgba(70,100,190,.24),transparent 70%),
+      linear-gradient(160deg,#0b0f1b 0%,#070a12 60%,#05070d 100%);
+  }
+  .desk::after{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(120,150,220,.045) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(120,150,220,.045) 1px,transparent 1px);
+    background-size:6vmin 6vmin;
+    mask-image:linear-gradient(to top,#000,transparent 85%);
+  }
+  .pet{position:fixed;left:50%;bottom:4.4vmin;z-index:5;
+    height:52vmin;aspect-ratio:971/1240;margin-left:-19.5vmin;
+    transform-origin:50% 100%;will-change:transform,opacity}
+  .pet img{width:100%;height:100%;object-fit:contain;display:block;
+    filter:drop-shadow(0 12px 30px rgba(0,0,0,.7))}
+  .bubble{
+    position:fixed;left:50%;bottom:39vmin;z-index:6;
+    transform:translateX(-50%) translateY(1vmin);
+    padding:1.1vmin 1.8vmin;border-radius:1.2vmin;
+    background:rgba(236,242,255,.95);color:#141a28;
+    font-size:1.5vmin;letter-spacing:.04em;white-space:nowrap;
+    box-shadow:0 1vmin 3vmin rgba(0,0,0,.5);opacity:0;
+  }
+  .bubble::after{
+    content:"";position:absolute;left:50%;bottom:-.8vmin;
+    width:1.6vmin;height:1.6vmin;background:inherit;transform:translateX(-50%) rotate(45deg);
+  }
+  .taskbar{
+    position:fixed;left:0;right:0;bottom:0;height:4.4vmin;z-index:8;
+    background:rgba(12,16,26,.92);border-top:1px solid rgba(150,180,240,.14);
+    display:flex;align-items:center;gap:1.4vmin;padding:0 2vmin;
+    backdrop-filter:blur(12px);
+  }
+  .taskbar i{width:1.9vmin;height:1.9vmin;border-radius:.5vmin;background:rgba(130,165,240,.18)}
+  .taskbar i.on{background:linear-gradient(140deg,#7fa8ff,#b39bff);box-shadow:0 0 1.6vmin rgba(130,170,255,.7)}
+  .clock{margin-left:auto;font-size:1.2vmin;color:rgba(200,215,245,.5);letter-spacing:.08em}
+  .win{position:fixed;z-index:4;overflow:hidden;border-radius:1vmin;
+    inset:0;opacity:0;
+    box-shadow:0 3vmin 9vmin rgba(0,0,0,.75),0 0 0 1px rgba(140,175,255,.2);
+    transform-origin:50% 85%;will-change:top,left,right,bottom,transform,opacity}
+  .cap{position:fixed;left:0;right:0;top:9vmin;text-align:center;z-index:6;
+    font-size:1.4vmin;letter-spacing:.4em;color:rgba(200,220,255,.45);opacity:0;text-indent:.4em}
+</style>
+</head>
+<body>
+<div class="desk"></div>
+<div class="win" id="win"><div id="ui"></div></div>
+<div class="pet" id="pet"><img src="assets/girl.png" alt=""></div>
+<div class="bubble" id="bubble">今天也没打算认真工作…</div>
+<div class="cap" id="cap">GEMINI DESKTOP PET · 极其猫</div>
+<div class="taskbar"><i></i><i class="on"></i><i></i><i></i><span class="clock" id="clock">23:47</span></div>
+<canvas id="fx2"></canvas>
+
+<script src="boot.js"></script>
+<script src="portal.js"></script>
+<script>
+const st = document.createElement('style'); st.textContent = P.CSS; document.head.appendChild(st);
+P.MockUI(document.getElementById('ui'));
+
+const pet = document.getElementById('pet');
+const bubble = document.getElementById('bubble');
+const win = document.getElementById('win');
+const cap = document.getElementById('cap');
+const fx2 = document.getElementById('fx2'), f2 = fx2.getContext('2d');
+const E = B.ease;
+
+B.init({ duration: 6.6 });
+function sizeFx(){
+  const d = Math.min(2, devicePixelRatio || 1);
+  fx2.width = innerWidth * d; fx2.height = innerHeight * d;
+  fx2.style.width = innerWidth + 'px'; fx2.style.height = innerHeight + 'px';
+  f2.setTransform(d, 0, 0, d, 0, 0);
+}
+sizeFx(); addEventListener('resize', sizeFx);
+
+B.onFrame = (t, ctx, w, h) => {
+  /* 1. 桌宠从任务栏后冒出来 */
+  const pop = B.seg(t, .25, 1.35, E.outQuint);
+  const sway = Math.sin(t * 1.7) * 1.1 * (1 - B.seg(t, 3.2, 4.0));
+  pet.style.transform = `translateY(${(1 - pop) * 46}vmin) rotate(${sway}deg) scale(${.9 + pop * .1})`;
+  pet.style.opacity = pop;
+
+  /* 2. 气泡 */
+  const bb = B.seg(t, 1.1, 1.8) * (1 - B.seg(t, 2.9, 3.5));
+  bubble.style.opacity = bb;
+  bubble.style.transform = `translateX(-50%) translateY(${(1 - bb) * 1.2}vmin)`;
+  cap.style.opacity = B.seg(t, .9, 1.8) * (1 - B.seg(t, 3.0, 3.8));
+
+  /* 3. 窗口从她身后最大化：inset 从 13% 走到 -8% */
+  const open = B.seg(t, 2.9, 5.0, E.inOutExpo);
+  win.style.opacity = Math.min(1, open * 2.4);
+  win.style.transform = `scale(${0.3 + open * 0.7})`;
+
+  /* 4. 打开瞬间的光 */
+  f2.clearRect(0, 0, w, h);
+  const flash = Math.max(0, 1 - Math.abs(t - 2.95) / .32) * .7;
+  if (flash > 0) {
+    f2.save(); f2.globalCompositeOperation = 'lighter';
+    f2.fillStyle = `rgba(150,190,255,${flash})`;
+    f2.fillRect(0, 0, w, h);
+    f2.restore();
+  }
+
+  /* 5. 桌宠让位 */
+  const step = B.seg(t, 4.0, 5.1, E.inOut);
+  pet.style.opacity = pop * (1 - step);
+  bubble.style.opacity = bb * (1 - step);
+  cap.style.opacity = cap.style.opacity * (1 - step);
+  document.querySelector('.taskbar').style.opacity = 1 - step;
+
+  document.getElementById('clock').textContent = '23:47';
+};
+</script>
+</body>
+</html>

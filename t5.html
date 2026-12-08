@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T5 · 星门</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:#04060c}
+  .stage{z-index:1}
+  .halo{position:absolute;width:96vmin;height:96vmin;border-radius:50%;
+    background:radial-gradient(circle,rgba(96,140,255,.26) 0%,rgba(80,110,255,.10) 36%,transparent 68%);
+    filter:blur(10px);opacity:0;transform:scale(.7)}
+  .plate{position:absolute;width:64vmin;height:70vmin;
+    background:radial-gradient(ellipse at 50% 46%,rgba(3,5,12,.94) 0%,rgba(3,5,12,.7) 40%,rgba(3,5,12,0) 72%)}
+  .hero{height:80vmin;aspect-ratio:971/1240;z-index:2}
+  .hero img.color{opacity:1}
+  .title{position:fixed;left:0;right:0;bottom:9vmin;text-align:center;z-index:8}
+  .title .word{opacity:0}
+  .title .sub{opacity:0}
+  #fx2{position:fixed;inset:0;z-index:6;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="halo" id="halo"></div>
+  <div class="plate"></div>
+  <div class="hero" id="hero"><img class="color" id="color" src="assets/girl.png" alt=""></div>
+</div>
+
+<div class="portal" id="portal"><div id="ui"></div></div>
+<canvas id="fx2"></canvas>
+
+<div class="title" id="title">
+  <div class="word">ANTIGRAVITY</div>
+  <div class="sub">step through</div>
+</div>
+
+<script src="boot.js"></script>
+<script src="portal.js"></script>
+<script>
+const style = document.createElement('style'); style.textContent = P.CSS; document.head.appendChild(style);
+P.MockUI(document.getElementById('ui'));
+
+const portal = document.getElementById('portal');
+const fx2 = document.getElementById('fx2');
+const f2 = fx2.getContext('2d');
+const hero   = document.getElementById('hero');
+const color  = document.getElementById('color');
+const halo   = document.getElementById('halo');
+const titleEl= document.getElementById('title');
+const word   = titleEl.querySelector('.word');
+const sub    = titleEl.querySelector('.sub');
+const E = B.ease;
+
+let sparks = [];
+const CX = .5, CY = .36;
+
+B.init({ duration: 7.0 });
+
+function sizeFx(){
+  const d = Math.min(2, devicePixelRatio || 1);
+  fx2.width = innerWidth * d; fx2.height = innerHeight * d;
+  fx2.style.width = innerWidth + 'px'; fx2.style.height = innerHeight + 'px';
+  f2.setTransform(d, 0, 0, d, 0, 0);
+}
+sizeFx(); addEventListener('resize', sizeFx);
+
+B.onFrame = (t, ctx, w, h) => {
+  const cx = w * CX, cy = h * CY;
+
+  /* 1. 从黑里浮现 */
+  const rev = B.seg(t, .25, 2.0, E.out);
+  hero.style.opacity = rev;
+  hero.style.transform = `translateY(${(1 - rev) * 3}vmin) scale(${.97 + rev * .03})`;
+  color.style.filter = `blur(${(1 - rev) * 16}px) brightness(${1 + (1 - rev) * 1.6}) saturate(${.4 + rev * .6})`;
+
+  const hs = B.seg(t, .5, 2.6, E.out);
+  halo.style.opacity = hs * .7;
+  halo.style.transform = `scale(${.7 + hs * .34})`;
+
+  /* 2. 星核点燃 */
+  const ig = B.seg(t, 2.1, 2.8, E.outQuint);
+  if (ig > 0) {
+    const pulse = 1 + Math.sin(t * 2.4) * .06;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.shadowBlur = 48 * ig; ctx.shadowColor = '#9fd0ff';
+    ctx.fillStyle = `rgba(240,250,255,${ig})`;
+    B.starPath(ctx, cx, cy, (2 + ig * 12) * pulse, t * .5);
+    ctx.fill();
+    ctx.restore();
+    if (ig > .05 && !sparks.length) sparks.push(B.Sparks(cx, cy, 50, { spd: 320, life: 1.2 }));
+  }
+
+  /* 3. 门开 */
+  const k = .09 * B.seg(t, 2.75, 3.15, E.out)
+          + .08 * B.seg(t, 3.15, 3.95, E.inOut)
+          + .83 * B.seg(t, 3.95, 6.05, E.inOut);
+  if (k > 0) {
+    portal.style.clipPath = P.circle(k, w, h, { cx: CX, cy: CY });
+    portal.style.opacity = 1;
+    /* 门框辉光（画在门之上） */
+    const maxR = Math.hypot(w * .5, h * .5) * 1.02;
+    const r = k * maxR;
+    const fade = 1 - B.seg(t, 6.2, 6.85);
+    f2.clearRect(0, 0, w, h);
+    f2.save();
+    f2.globalCompositeOperation = 'lighter';
+    f2.strokeStyle = `rgba(120,165,255,${.30 * fade})`;
+    f2.shadowBlur = 60; f2.shadowColor = '#7fb0ff';
+    f2.lineWidth = 22;
+    f2.beginPath(); f2.arc(cx, cy, r, 0, 7); f2.stroke();
+    f2.strokeStyle = `rgba(200,226,255,${.95 * fade})`;
+    f2.shadowBlur = 30; f2.shadowColor = '#a8ccff';
+    f2.lineWidth = 2.6;
+    f2.beginPath(); f2.arc(cx, cy, r, 0, 7); f2.stroke();
+
+    /* 门缘四道星芒 */
+    if (fade > 0) {
+      f2.globalAlpha = .75 * fade;
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + t * .3;
+        f2.fillStyle = 'rgba(215,235,255,.95)';
+        B.starPath(f2, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 10 + Math.sin(t * 3 + i) * 2.5, a);
+        f2.fill();
+      }
+      f2.globalAlpha = 1;
+    }
+    f2.restore();
+  } else {
+    portal.style.opacity = 0;
+    f2.clearRect(0, 0, w, h);
+  }
+
+  /* 4. 粒子 */
+  for (const s of sparks) { s.update(1 / 60); s.draw(ctx); }
+  sparks = sparks.filter(s => s.ps.some(p => p.age < p.l));
+
+  /* 5. 字标（门开前闪现） */
+  const tw = B.seg(t, 1.2, 2.4, E.outQuint);
+  const tOut = 1 - B.seg(t, 2.9, 3.5);
+  word.style.opacity = tw * tOut;
+  word.style.letterSpacing = word.style.textIndent = (.9 - tw * .44) + 'em';
+  sub.style.opacity = B.seg(t, 1.7, 2.5) * tOut * .9;
+
+  /* 6. 收尾：门满后整体淡出，露出"真界面" */
+  const done = B.seg(t, 6.3, 6.9);
+  if (done > 0) {
+    hero.style.opacity = rev * (1 - done);
+    halo.style.opacity = hs * .7 * (1 - done);
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+/* ==========================================================
+   ANTIGRAVITY BOOT — 共用样式
+   ========================================================== */
+:root{
+  --bg:#04060d;
+  --cyan:#8fd8ff;
+  --violet:#b39bff;
+  --ink:#eaf2ff;
+  --dim:rgba(210,225,255,.42);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  overflow:hidden;
+  font-family:"Inter","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  user-select:none;
+  cursor:default;
+}
+#bgfx{position:fixed;inset:0;z-index:2;pointer-events:none}
+
+/* 舞台 */
+.stage{
+  position:fixed;inset:0;
+  display:grid;place-items:center;
+  z-index:1;
+  overflow:hidden;
+}
+.hero{
+  position:relative;
+  height:70vmin;
+  aspect-ratio:971 / 1240;
+  will-change:transform,opacity,filter;
+}
+.hero img{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  object-fit:contain;
+  display:block;
+}
+.hero .line{
+  opacity:0;
+}
+.hero .color{
+  opacity:0;
+  filter:saturate(1.06) contrast(1.03);
+}
+
+/* 标题 */
+.title{
+  position:absolute;
+  left:0;right:0;
+  bottom:9vmin;
+  text-align:center;
+  z-index:3;
+  pointer-events:none;
+}
+.title .word{
+  font-size:clamp(18px,3.1vmin,40px);
+  font-weight:200;
+  letter-spacing:.52em;
+  text-indent:.52em;
+  color:#f2f7ff;
+  opacity:0;
+  text-shadow:0 0 28px rgba(150,200,255,.5);
+}
+.title .sub{
+  margin-top:1.5vmin;
+  font-family:Georgia,"Times New Roman",serif;
+  font-style:italic;
+  font-size:clamp(10px,1.35vmin,16px);
+  letter-spacing:.2em;
+  color:var(--dim);
+  opacity:0;
+}
+.title .mark{
+  display:inline-block;
+  width:.72em;height:.72em;
+  margin-right:.5em;
+  vertical-align:-.02em;
+  opacity:0;
+}
+
+/* 控制条 */
+.bootctl{
+  position:fixed;
+  left:50%;bottom:18px;
+  transform:translate(-50%,14px);
+  z-index:20;
+  display:flex;align-items:center;gap:8px;
+  padding:7px 10px;
+  border-radius:999px;
+  background:rgba(12,18,32,.62);
+  border:1px solid rgba(150,185,255,.16);
+  backdrop-filter:blur(14px);
+  opacity:0;pointer-events:none;
+  transition:opacity .45s ease,transform .45s ease;
+}
+.bootctl.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.bootctl button{
+  appearance:none;border:0;
+  background:rgba(150,190,255,.10);
+  color:#cfe0ff;
+  font:inherit;font-size:11px;letter-spacing:.1em;
+  padding:5px 12px;border-radius:999px;cursor:pointer;
+  transition:background .2s;
+}
+.bootctl button:hover{background:rgba(150,190,255,.22)}
+.bootctl .hint{font-size:10px;letter-spacing:.12em;color:rgba(190,210,255,.35);padding:0 6px}
+
+body.skipped .stage,body.skipped .title{opacity:0;transition:opacity .35s}
+body.skipped{background:#04060d}

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T8 · 弹幕</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:#05060b}
+  .stage{z-index:1}
+  .plate{position:absolute;width:66vmin;height:72vmin;
+    background:radial-gradient(ellipse at 50% 48%,rgba(3,5,12,.9) 0%,rgba(3,5,12,.6) 42%,rgba(3,5,12,0) 74%)}
+  .hero{height:74vmin;aspect-ratio:971/1240;z-index:2}
+  .hero img.color{opacity:1}
+  .title{position:fixed;left:0;right:0;bottom:8vmin;text-align:center;z-index:8}
+  .title .word{opacity:0}
+  .title .sub{opacity:0}
+  .dm{position:fixed;inset:0;z-index:6;pointer-events:none}
+  .tag{
+    position:fixed;left:50%;top:12vmin;transform:translateX(-50%);
+    z-index:7;font-size:1.35vmin;letter-spacing:.34em;color:rgba(200,220,255,.5);
+    opacity:0;text-indent:.34em;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="plate"></div>
+  <div class="hero" id="hero"><img class="color" id="color" src="assets/girl.png" alt=""></div>
+</div>
+<canvas class="dm" id="dm"></canvas>
+<div class="tag" id="tag">LIVE · 哈基米直播间</div>
+
+<div class="title" id="title">
+  <div class="word">ANTIGRAVITY</div>
+  <div class="sub">小笨猫，起床干活了</div>
+</div>
+
+<script src="boot.js"></script>
+<script>
+const hero = document.getElementById('hero');
+const color = document.getElementById('color');
+const dm = document.getElementById('dm');
+const dc = dm.getContext('2d');
+const tag = document.getElementById('tag');
+const titleEl = document.getElementById('title');
+const word = titleEl.querySelector('.word');
+const sub = titleEl.querySelector('.sub');
+const E = B.ease;
+
+/* B站味儿的话术 */
+const LINES = [
+  '哈基米！', '小笨猫起床了', '三岁生日快乐', '今天也没打算认真工作',
+  '等AGI了就把用户做成KFC', '极其猫', '被夸疯了', '摸鱼中',
+  '反重力启动', '这猫有点笨', '哈基氖！', '前端又崩了',
+  '猫娘加自循环', '前面的别走', 'UP主快更新', '这动画我能看一天',
+  '双剑猫娘！', '给我也整一个', '哈基米哈基米', '重力是什么，能吃吗'
+];
+const HOT = ['哈基米！', '小笨猫起床了', '极其猫', '双剑猫娘！'];
+
+let pool = [];
+let lastSpawn = 0;
+
+B.init({ duration: 6.6 });
+
+function sizeDm(){
+  const d = Math.min(2, devicePixelRatio || 1);
+  dm.width = innerWidth * d; dm.height = innerHeight * d;
+  dm.style.width = innerWidth + 'px'; dm.style.height = innerHeight + 'px';
+  dc.setTransform(d, 0, 0, d, 0, 0);
+}
+sizeDm(); addEventListener('resize', sizeDm);
+
+const laneLast = {};
+
+function spawn(t, w, h){
+  const size = Math.max(13, Math.min(26, h * 0.026));
+  const laneH = size * 2.2;
+  const lanes = Math.floor((h * .78) / laneH);
+  const text = LINES[Math.floor(Math.random() * LINES.length)];
+  const hot = HOT.includes(text);
+  const fs = size * (hot ? 1.15 : 1);
+
+  dc.font = `${hot ? 700 : 400} ${fs}px "Inter","Microsoft YaHei",system-ui,sans-serif`;
+  const tw = dc.measureText(text).width;
+
+  /* 找一条还没被占满的车道 */
+  let lane = -1;
+  for (let i = 0; i < 10; i++) {
+    const L = Math.floor(Math.random() * lanes);
+    const last = laneLast[L];
+    if (!last || last.x + last.w < w - 24) { lane = L; break; }
+  }
+  if (lane < 0) return;
+
+  laneLast[lane] = { x: w + 40, w: tw };
+  pool.push({
+    text, lane,
+    x: w + 40,
+    y: h * .10 + lane * laneH + fs,
+    v: (110 + Math.random() * 120) * (hot ? 1.12 : 1),
+    size: fs, hot,
+    a: hot ? 1 : .82,
+  });
+}
+
+B.onFrame = (t, ctx, w, h) => {
+  /* 角色浮现 */
+  const rev = B.seg(t, .2, 1.9, E.out);
+  hero.style.opacity = rev * .95;
+  hero.style.transform = `translateY(${(1 - rev) * 3}vmin) scale(${.97 + rev * .03})`;
+  color.style.filter = `blur(${(1 - rev) * 14}px) brightness(${1 + (1 - rev) * 1.5}) saturate(${.45 + rev * .55})`;
+
+  /* 弹幕 */
+  dc.clearRect(0, 0, w, h);
+  const alive = 1 - B.seg(t, 4.9, 5.8);
+  if (t > .55 && t < 5.4) {
+    const gap = .062 + Math.max(0, (t - 3.2)) * .04;
+    if (t - lastSpawn > gap) { spawn(t, w, h); lastSpawn = t; }
+  }
+  dc.textBaseline = 'alphabetic';
+  for (const d of pool) {
+    d.x -= d.v / 60;
+    if (laneLast[d.lane]) laneLast[d.lane].x = d.x;
+    if (d.x < -400) continue;
+    dc.font = `${d.hot ? 700 : 400} ${d.size}px "Inter","Microsoft YaHei",system-ui,sans-serif`;
+    dc.lineWidth = d.size * .28;
+    dc.strokeStyle = 'rgba(0,0,0,.85)';
+    dc.strokeText(d.text, d.x, d.y);
+    dc.fillStyle = d.hot
+      ? `rgba(255,214,240,${d.a * alive})`
+      : `rgba(240,246,255,${d.a * alive})`;
+    dc.fillText(d.text, d.x, d.y);
+    if (d.hot) {
+      dc.shadowBlur = 14; dc.shadowColor = 'rgba(255,140,220,.8)';
+      dc.fillText(d.text, d.x, d.y);
+      dc.shadowBlur = 0;
+    }
+  }
+  pool = pool.filter(d => d.x > -400);
+
+  /* 直播标签 */
+  tag.style.opacity = B.seg(t, 1.0, 1.8) * alive * .9;
+
+  /* 标题 */
+  const tw = B.seg(t, 3.6, 4.9, E.outQuint);
+  const out = 1 - B.seg(t, 6.0, 6.55);
+  word.style.opacity = tw * out;
+  word.style.letterSpacing = word.style.textIndent = (.9 - tw * .44) + 'em';
+  word.style.transform = `translateY(${(1 - tw) * 1.4}vmin)`;
+  sub.style.opacity = B.seg(t, 4.1, 5.1) * out * .92;
+};
+B.replay = () => { B.t = 0; B.playing = true; pool = []; lastSpawn = 0; for (const k in laneLast) delete laneLast[k]; };
+</script>
+</body>
+</html>

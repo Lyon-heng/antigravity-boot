@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T1 · 星辉序曲</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:radial-gradient(115% 85% at 52% 30%, #060a15 0%, #03050c 56%, #010205 100%)}
+  .halo{
+    position:absolute;width:105vmin;height:105vmin;border-radius:50%;
+    background:radial-gradient(circle,rgba(96,150,255,.30) 0%,rgba(80,120,255,.13) 34%,transparent 68%);
+    filter:blur(8px);opacity:0;transform:scale(.7);
+  }
+  .plate{
+    position:absolute;width:64vmin;height:70vmin;
+    background:radial-gradient(ellipse at 50% 46%, rgba(3,5,12,.92) 0%, rgba(3,5,12,.72) 38%, rgba(3,5,12,0) 70%);
+  }
+  .bgstar{
+    position:absolute;width:88vmin;height:88vmin;opacity:0;
+    filter:drop-shadow(0 0 40px rgba(130,180,255,.55));
+  }
+  .sweep{
+    position:absolute;left:-25%;right:-25%;height:26%;
+    background:linear-gradient(to bottom,rgba(150,210,255,0),rgba(205,235,255,.34),rgba(150,210,255,0));
+    filter:blur(18px);opacity:0;pointer-events:none;
+  }
+  .sweep::after{
+    content:"";position:absolute;left:0;right:0;top:50%;height:2px;
+    background:linear-gradient(to right,transparent,rgba(225,242,255,.95),transparent);
+    filter:blur(.6px);
+  }
+  .vignette{position:fixed;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(72% 62% at 50% 40%, transparent 42%, rgba(2,3,8,.7) 100%)}
+  .title .sub{color:rgba(215,230,255,.55)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="halo" id="halo"></div>
+  <div class="plate"></div>
+  <svg class="bgstar" id="bgstar" viewBox="-100 -100 200 200">
+    <defs>
+      <radialGradient id="sg">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
+        <stop offset="18%" stop-color="#a8d2ff" stop-opacity=".55"/>
+        <stop offset="55%" stop-color="#5f8dff" stop-opacity=".16"/>
+        <stop offset="100%" stop-color="#2b3d8f" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <path d="M0-100C9-36 36-9 100 0 36 9 9 36 0 100-9 36-36 9-100 0-36-9-9-36 0-100Z" fill="url(#sg)"/>
+  </svg>
+
+  <div class="hero" id="hero">
+    <img class="line" id="line" src="assets/girl_line_a.png" alt="">
+    <img class="color" id="color" src="assets/girl.png" alt="">
+    <div class="sweep" id="sweep"></div>
+  </div>
+</div>
+
+<div class="title" id="title">
+  <div class="word">
+    <svg class="mark" id="mark" viewBox="-1 -1 2 2"><path d="M0-1C.09-.36.36-.09 1 0 .36.09.09.36 0 1-.09.36-.36.09-1 0-.36-.09-.09-.36 0-1Z" fill="none" stroke="currentColor" stroke-width=".13"/></svg>ANTIGRAVITY
+  </div>
+  <div class="sub">where gravity loses its argument</div>
+</div>
+<div class="vignette"></div>
+
+<script src="boot.js"></script>
+<script>
+const hero  = document.getElementById('hero');
+const line  = document.getElementById('line');
+const color = document.getElementById('color');
+const sweep = document.getElementById('sweep');
+const titleEl = document.getElementById('title');
+const word  = titleEl.querySelector('.word');
+const sub   = titleEl.querySelector('.sub');
+const mark  = document.getElementById('mark');
+const halo  = document.getElementById('halo');
+const bgstar= document.getElementById('bgstar');
+
+/* 角色变体 */
+let SIL = false;
+const CH = B.charInfo();
+if (CH) {
+  color.src = CH.color; line.src = CH.color; SIL = true;
+  const fitAspect = () => { if (color.naturalWidth) hero.style.aspectRatio = color.naturalWidth + ' / ' + color.naturalHeight; };
+  color.complete ? fitAspect() : color.addEventListener('load', fitAspect);
+}
+
+const E = B.ease;
+const CX = .53, CY = .33;
+
+let stars, sparks = [];
+
+B.init({ duration: 6.2 });
+
+B.onFrame = (t, ctx, w, h) => {
+  if (!stars) stars = B.Stars(130, { up: true, speed: 8, alpha: .5, maxR: 1.4 });
+
+  const rect = hero.getBoundingClientRect();
+  const cx = rect.left + rect.width * CX;
+  const cy = rect.top + rect.height * CY;
+  const unit = rect.height / 100;
+
+  /* 背景光晕 + 巨大四芒星 */
+  const hs = B.seg(t, 1.4, 4.2, E.out);
+  halo.style.opacity = hs * .62;
+  halo.style.transform = `scale(${.72 + hs * .3}) translateY(-3vmin)`;
+  const bs = B.seg(t, 1.9, 3.6, E.outQuint);
+  bgstar.style.opacity = bs * .34;
+  bgstar.style.transform = `translateY(-4vmin) scale(${.55 + bs * .5 + Math.sin(t * .9) * .012}) rotate(${Math.sin(t * .4) * 2}deg)`;
+
+  /* 1. 线稿自上而下"画"出来 */
+  const ln = B.seg(t, .2, 1.9, E.inOut);
+  line.style.opacity = SIL ? 0 : B.clamp(ln * 1.6);
+  line.style.clipPath = `inset(0 0 ${(1 - ln) * 100}% 0)`;
+  line.style.filter = (SIL ? 'brightness(0) invert(1) saturate(0) ' : '') + `blur(${(1 - ln) * 4}px) brightness(${.7 + ln * 1.05}) drop-shadow(0 0 6px rgba(150,200,255,.55))`;
+
+  const sw = B.seg(t, .2, 1.95, E.inOut);
+  if (sw > 0 && sw < 1) {
+    sweep.style.opacity = Math.sin(sw * Math.PI) * 1.1;
+    sweep.style.top = (-26 + sw * 152) + '%';
+  } else sweep.style.opacity = 0;
+
+  /* 2. 星核点燃 */
+  const ig = B.seg(t, 1.75, 2.6, E.outQuint);
+  if (ig > 0) {
+    const pulse = 1 + Math.sin(t * 2.2) * .05;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.shadowBlur = 46 * ig; ctx.shadowColor = '#9fd0ff';
+    ctx.fillStyle = `rgba(240,250,255,${ig})`;
+    B.starPath(ctx, cx, cy, (2 + ig * 15) * pulse, t * .5);
+    ctx.fill();
+    ctx.restore();
+    if (ig > .05 && !sparks.length) sparks.push(B.Sparks(cx, cy, 44, { spd: 290, life: 1.35, color: '#cfe6ff' }));
+  }
+
+  /* 3. 上色：径向展开 */
+  const rv = B.seg(t, 2.5, 4.1, E.inOutExpo);
+  const maxR = Math.hypot(rect.width * .56, rect.height * .7);
+  const r = rv * maxR;
+
+  if (SIL) {
+    const ph = B.seg(t, .15, 2.4, E.out);
+    const prog = Math.max(ph * .82, rv);
+    color.style.opacity = ph > 0 ? Math.min(1, ph * 1.2) : 0;
+    color.style.filter = `blur(${(1 - prog) * 17}px) brightness(${1 + (1 - prog) * 1.9}) saturate(${.4 + prog * .6})`;
+  }
+
+  if (rv <= 0) { if (!SIL) color.style.opacity = 0; }
+  else {
+    color.style.opacity = 1;
+    const soft = 54 + unit * 12;
+    const m = `radial-gradient(circle at ${CX * 100}% ${CY * 100}%, #000 0 ${r}px, rgba(0,0,0,0) ${r + soft}px)`;
+    color.style.maskImage = m; color.style.webkitMaskImage = m;
+  }
+  if (rv > 0 && rv < 1) {
+    B.ring(ctx, cx, cy, r, (1 - rv) * .5, '#a8d6ff', 2.4);
+    B.ring(ctx, cx, cy, r * .95, (1 - rv) * .16, '#dbe6ff', 7);
+  }
+
+  /* 4. 冲击波 */
+  for (let i = 0; i < 3; i++) {
+    const k = B.seg(t, 3.0 + i * .45, 4.9 + i * .45, E.outQuint);
+    if (k > 0 && k < 1) B.ring(ctx, cx, cy, k * maxR * .85, (1 - k) * .32, i ? '#b39bff' : '#8fd8ff', 1 + (1 - k) * 1.6);
+  }
+
+  /* 5. 粒子 */
+  stars.update(1 / 60, t);
+  stars.draw(ctx, t, B.seg(t, .2, 1.4));
+  for (const s of sparks) { s.update(1 / 60); s.draw(ctx); }
+  sparks = sparks.filter(s => s.ps.some(p => p.age < p.l));
+
+  /* 6. 呼吸 / 收尾 */
+  const rise = B.seg(t, 0, 3.4, E.out);
+  const breath = 1 + Math.sin(t * 1.05) * .006;
+  const zoom = 1 + B.seg(t, 5.1, 7.6, E.inOut) * .06;
+  const fade = 1 - B.seg(t, 6.0, 6.35);
+  hero.style.transform = `translateY(${(1 - rise) * 3.4 - 5.5}vmin) scale(${(.96 + rise * .04) * breath * zoom})`;
+  hero.style.opacity = (.12 + rise * .88) * fade;
+
+  /* 7. 标题 */
+  const tw = B.seg(t, 3.9, 5.1, E.outQuint);
+  word.style.opacity = tw;
+  word.style.letterSpacing = word.style.textIndent = (.95 - tw * .43) + 'em';
+  word.style.transform = `translateY(${(1 - tw) * 1.6}vmin)`;
+  mark.style.opacity = B.seg(t, 4.5, 5.2);
+  const sb = B.seg(t, 4.7, 5.6);
+  sub.style.opacity = sb;
+  sub.style.letterSpacing = (.34 - sb * .14) + 'em';
+  titleEl.style.opacity = fade;
+};
+</script>
+</body>
+</html>

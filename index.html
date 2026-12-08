@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Antigravity 启动动画 · 模板预览</title>
+<style>
+  :root{
+    --bg:#06070c; --card:#0b0e17; --line:rgba(140,170,230,.14);
+    --ink:#e8eefc; --dim:#8b96ad; --cyan:#8fd8ff; --violet:#b39bff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:
+      radial-gradient(80% 50% at 50% -10%,rgba(70,110,220,.16),transparent 70%),
+      var(--bg);
+    color:var(--ink);min-height:100vh;
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:56px 40px 72px;
+  }
+  header{max-width:1320px;margin:0 auto 44px}
+  .eyebrow{
+    font-size:11px;letter-spacing:.42em;color:var(--cyan);
+    opacity:.75;margin-bottom:18px;
+  }
+  h1{
+    font-size:38px;font-weight:250;letter-spacing:.02em;line-height:1.25;
+  }
+  h1 em{font-style:normal;color:transparent;
+    background:linear-gradient(100deg,#fff,#a9c8ff 45%,#b39bff);
+    -webkit-background-clip:text;background-clip:text}
+  .lede{margin-top:16px;max-width:660px;font-size:14px;line-height:1.85;color:var(--dim)}
+  .lede b{color:#c9d6ee;font-weight:400}
+
+  .grid{
+    max-width:1320px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;
+  }
+  @media(max-width:1280px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:16px;overflow:hidden;
+    transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .4s,box-shadow .4s;
+  }
+  .card:hover{
+    transform:translateY(-4px);
+    border-color:rgba(150,190,255,.32);
+    box-shadow:0 24px 60px -20px rgba(40,90,220,.45);
+  }
+  .thumb{
+    position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;
+    background:#020308;
+  }
+  .thumb iframe{
+    position:absolute;top:0;left:0;
+    width:1280px;height:800px;border:0;
+    transform-origin:top left;
+    pointer-events:none;
+  }
+  .thumb .veil{position:absolute;inset:0;background:linear-gradient(to top,rgba(6,7,12,.55),transparent 42%)}
+
+  .meta{padding:18px 20px 20px}
+  .meta .no{
+    font-size:10px;letter-spacing:.3em;color:var(--cyan);opacity:.7;
+  }
+  .meta h2{
+    font-size:17px;font-weight:400;margin:8px 0 6px;letter-spacing:.04em;
+  }
+  .meta p{font-size:12.5px;line-height:1.7;color:var(--dim);min-height:44px}
+  .meta a{
+    display:inline-flex;align-items:center;gap:7px;
+    margin-top:14px;padding:7px 15px;border-radius:999px;
+    font-size:11.5px;letter-spacing:.12em;text-decoration:none;
+    color:#dbe7ff;background:rgba(150,190,255,.10);
+    border:1px solid rgba(150,190,255,.18);
+    transition:background .25s,border-color .25s;
+  }
+  .meta a:hover{background:rgba(150,190,255,.22);border-color:rgba(150,190,255,.4)}
+  .meta a::after{content:"→";opacity:.6}
+
+  footer{
+    max-width:1320px;margin:56px auto 0;padding-top:26px;
+    border-top:1px solid var(--line);
+    font-size:12px;line-height:1.9;color:#6b768c;
+    display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;
+  }
+  footer span{max-width:640px}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">GOOGLE ANTIGRAVITY · BOOT SEQUENCE</div>
+  <h1>启动动画 · <em>十一套方案</em></h1>
+  <p class="lede" style="margin-bottom:20px">
+    以 <b>Gemini 双剑少女</b> 形象做的二创启动动画，十一套不同节奏与叙事。
+    全部为纯前端 canvas + CSS 实现，<b>无视频素材</b>，窗口尺寸自适应，可随时跳过。
+    点击任意卡片全屏观看。
+  </p>
+  <a href="outfits.html" style="display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:9px 18px;border-radius:999px;font-size:11.5px;letter-spacing:.14em;text-decoration:none;color:#dbe7ff;background:rgba(150,190,255,.10);border:1px solid rgba(150,190,255,.2)">换角色造型 / 场景（18 套）→</a>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<footer>
+  <span>角色形象为 Gemini 拟人（芥末泥）二创，仅作个人桌面美化与学习交流，请勿商用。</span>
+  <span>提示：全屏页左下角有「重播 / 暂停」，按 ESC 可跳过。</span>
+</footer>
+
+<script>
+const TPL = [
+  { f:'t1.html', no:'TEMPLATE 01', name:'星辉序曲', desc:'线稿自上而下燃起，星核点燃后色彩从胸口径向绽开，光环扩散，字标随光而至。' },
+  { f:'t2.html', no:'TEMPLATE 02', name:'失重', desc:'她从画面下方逆着重力升起，尘埃先落、随即全体反转向上，脚下浮现重力场网格。' },
+  { f:'t3.html', no:'TEMPLATE 03', name:'双剑开刃', desc:'两道剑光劈开黑场，裂隙中先见线稿，随后色彩灌入，白光爆闪收束成字标。' },
+  { f:'t4.html?scene=sc2_roof', no:'TEMPLATE 04', name:'夜风', desc:'整幅插画从黑里亮起、缓慢推进，尘与四芒星往上飘，字标在左下角浮现。' },
+  { f:'t5.html', no:'TEMPLATE 05', name:'星门', desc:'星核在她胸口点燃，炸开一个圆门——门里是真实的编辑器界面，随后扩张吞没整个画面。' },
+  { f:'t6.html', no:'TEMPLATE 06', name:'裂隙', desc:'一道发光的竖缝劈开黑场，缝隙撑成高窗，界面从缝里透出来，最后铺满全屏。' },
+  { f:'t7.html', no:'TEMPLATE 07', name:'虹膜', desc:'八叶光圈像镜头快门一样旋转张开，界面从光圈里浮现，边缘带刻度环。' },
+  { f:'t8.html', no:'TEMPLATE 08', name:'弹幕', desc:'B站味儿：哈基米、小笨猫、极其猫的弹幕横飞，标题从弹幕里浮出来。' },
+  { f:'t9.html', no:'TEMPLATE 09', name:'桌宠', desc:'极其猫从任务栏后冒出来吐槽「今天也没打算认真工作」，然后窗口从她身后最大化。' },
+  { f:'t10.html', no:'TEMPLATE 10', name:'请选择你的哈基米', desc:'四套造型做成选择卡，鼠标犹豫几下最后选中，卡片放大后从星门进入界面。' },
+  { f:'t11.html', no:'TEMPLATE 11', name:'接入核验', desc:'黑场徽记描线 → 银灰档案版式 → 身份卡 → 准星扫描与十六进制读数 → 核验勾 → 星空大字揭幕。' },
+];
+
+const grid = document.getElementById('grid');
+TPL.forEach(t => {
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="thumb">
+      <iframe src="${t.f}" scrolling="no" loading="eager" title="${t.name}"></iframe>
+      <div class="veil"></div>
+    </div>
+    <div class="meta">
+      <div class="no">${t.no}</div>
+      <h2>${t.name}</h2>
+      <p>${t.desc}</p>
+      <a href="${t.f}" target="_blank">全屏观看</a>
+    </div>`;
+  grid.appendChild(el);
+});
+
+function fit() {
+  document.querySelectorAll('.thumb').forEach(th => {
+    const s = th.clientWidth / 1280;
+    th.querySelector('iframe').style.transform = `scale(${s})`;
+  });
+}
+addEventListener('resize', fit); fit();
+setTimeout(fit, 120);
+</script>
+</body>
+</html>

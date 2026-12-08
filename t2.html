@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T2 · 失重</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:#03040a}
+  .stage{z-index:1}
+  #bg2{position:absolute;inset:0;z-index:0;width:100%;height:100%}
+  .plate{
+    position:absolute;width:66vmin;height:72vmin;z-index:1;
+    background:radial-gradient(ellipse at 50% 46%, rgba(2,4,10,.94) 0%, rgba(2,4,10,.7) 40%, rgba(2,4,10,0) 72%);
+  }
+  .hero{z-index:2}
+  .hero img.color{filter:saturate(1.1) contrast(1.04)}
+  .title .sub{color:rgba(225,238,255,.8);text-shadow:0 0 18px rgba(0,0,0,.9)}
+  .halo{position:absolute;width:100vmin;height:100vmin;border-radius:50%;z-index:0;
+    background:radial-gradient(circle,rgba(88,140,255,.26) 0%,rgba(70,110,255,.10) 36%,transparent 68%);
+    filter:blur(10px);opacity:0;transform:scale(.7)}
+  .bgstar{position:absolute;width:78vmin;height:78vmin;z-index:0;opacity:0;
+    filter:drop-shadow(0 0 40px rgba(130,180,255,.5))}
+  .scrim{position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(to top,rgba(3,4,10,.94) 0%,rgba(3,4,10,.6) 11%,rgba(3,4,10,.18) 22%,transparent 34%)}
+  .beam{
+    position:absolute;z-index:1;width:1px;height:70vmin;top:8vmin;
+    background:linear-gradient(to bottom,transparent,rgba(150,200,255,.5),transparent);
+    opacity:0;filter:blur(.4px);
+  }
+
+  .title .word{text-shadow:0 0 34px rgba(0,0,0,.95),0 0 60px rgba(120,170,255,.35)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="bg2"></canvas>
+  <div class="beam" id="beamL" style="left:31%"></div>
+  <div class="beam" id="beamR" style="left:69%"></div>
+  <div class="halo" id="halo"></div>
+  <div class="plate"></div>
+  <svg class="bgstar" id="bgstar" viewBox="-100 -100 200 200">
+    <defs><radialGradient id="sg2">
+      <stop offset="0%" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="18%" stop-color="#a8d2ff" stop-opacity=".62"/>
+      <stop offset="52%" stop-color="#5f8dff" stop-opacity=".2"/>
+      <stop offset="100%" stop-color="#2b3d8f" stop-opacity="0"/>
+    </radialGradient></defs>
+    <path d="M0-100C9-36 36-9 100 0 36 9 9 36 0 100-9 36-36 9-100 0-36-9-9-36 0-100Z" fill="url(#sg2)"/>
+  </svg>
+  <div class="scrim"></div>
+  <div class="hero" id="hero">
+    <img class="line" id="line" src="assets/girl_line_a.png" alt="">
+    <img class="color" id="color" src="assets/girl.png" alt="">
+  </div>
+</div>
+
+<div class="title" id="title">
+  <div class="word">NULL-G</div>
+  <div class="sub">she stopped falling, and the sky noticed</div>
+</div>
+
+<script src="boot.js"></script>
+<script>
+const hero=document.getElementById('hero');
+const line=document.getElementById('line');
+const color=document.getElementById('color');
+const titleEl=document.getElementById('title');
+const word=titleEl.querySelector('.word');
+const sub=titleEl.querySelector('.sub');
+const bg2=document.getElementById('bg2');
+const b2=bg2.getContext('2d');
+const beamL=document.getElementById('beamL'), beamR=document.getElementById('beamR');
+const halo=document.getElementById('halo'), bgstar=document.getElementById('bgstar');
+/* 角色变体 */
+let SIL = false;
+const CH = B.charInfo();
+if (CH) {
+  color.src = CH.color; line.src = CH.color; SIL = true;
+  const fitAspect = () => { if (color.naturalWidth) hero.style.aspectRatio = color.naturalWidth + ' / ' + color.naturalHeight; };
+  color.complete ? fitAspect() : color.addEventListener('load', fitAspect);
+}
+
+const E=B.ease;
+const REV=2.25;          // 重力反转时刻
+
+let dust=[], sparks=[], prevT=0;
+
+B.init({duration:6.0});
+B.replay=()=>{B.t=0;B.playing=true;dust=[];sparks=[];};
+
+function initDust(){
+  dust=[];
+  for(let i=0;i<95;i++){
+    dust.push({
+      x:Math.random()*B.w, y:Math.random()*B.h,
+      v:40+Math.random()*180, r:Math.random()*1.7+.4,
+      a:.18+Math.random()*.42, len:5+Math.random()*26
+    });
+  }
+}
+
+B.onFrame=(t,ctx,w,h)=>{
+  if(!dust.length) initDust();
+
+  /* ---------- 背景网格：重力场 ---------- */
+  const dpr=B.dpr;
+  bg2.width=w*dpr; bg2.height=h*dpr;
+  b2.setTransform(dpr,0,0,dpr,0,0);
+  b2.clearRect(0,0,w,h);
+
+  const rev=B.seg(t,REV,REV+.55,E.out);          // 0→1 反转
+  const gk=B.seg(t,.2,1.6);                       // 网格浮现
+  const horizon=h*.66;
+  b2.save();
+  b2.globalCompositeOperation='lighter';
+  // 透视横线，向上滚
+  const scroll=(t*40)%80;
+  for(let i=0;i<26;i++){
+    const p=i/22;
+    const y=horizon+Math.pow(p,2.1)*(h*1.05)+(rev*30);
+    if(y>h+40) continue;
+    const fade=(1-p*.8)*gk*.9*(1-rev*.45);
+    if(fade<=0) continue;
+    b2.strokeStyle=`rgba(140,190,255,${fade})`;
+    b2.lineWidth=1;
+    b2.beginPath(); b2.moveTo(0,y); b2.lineTo(w,y); b2.stroke();
+  }
+  // 汇聚竖线
+  for(let i=-14;i<=14;i++){
+    const x0=w/2+i*(w/12);
+    const fade=gk*.42*(1-rev*.35);
+    if(fade<=0) continue;
+    b2.strokeStyle=`rgba(120,170,255,${fade*1.5})`;
+    b2.lineWidth=.8;
+    b2.beginPath(); b2.moveTo(w/2+i*10,horizon); b2.lineTo(x0,h+60); b2.stroke();
+  }
+  // 地平线辉光
+  const hg=b2.createLinearGradient(0,horizon-60,0,horizon+8);
+  hg.addColorStop(0,'rgba(90,150,255,0)');
+  hg.addColorStop(1,`rgba(130,180,255,${.3*gk*(1-rev*.5)})`);
+  b2.fillStyle=hg; b2.fillRect(0,horizon-60,w,68);
+  b2.restore();
+
+  /* ---------- 尘埃：先落，反转后上升 ---------- */
+  const dir=-1*rev + (1-rev)*1;   // +1 下落 → -1 上升
+  const boost=1+rev*2.4;
+  for(const d of dust){
+    d.y+=d.v*dir*boost/60;
+    if(d.y>h+40){d.y=-40;d.x=Math.random()*w;}
+    if(d.y<-40){d.y=h+40;d.x=Math.random()*w;}
+    const streak=rev>.2? d.len*rev*.8 : 2;
+    ctx.globalAlpha=d.a*(.35+rev*.65);
+    ctx.strokeStyle='#bcd8ff'; ctx.lineWidth=d.r;
+    ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x,d.y-streak*dir); ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+
+  /* ---------- 角色：从下方升起 ---------- */
+  const rise=B.seg(t,.55,3.0,E.outExpo);
+  const blurAmt=(1-rise)*10;
+  const shake=rev>0&&rev<1?Math.sin(t*70)*(1-rev)*3:0;
+  hero.style.transform=`translateY(${(1-rise)*46 - 9}vmin) translateX(${shake}px) scale(${1.16-rise*.16})`;
+  hero.style.filter=blurAmt>.2?`blur(${blurAmt}px)`:'none';
+
+  const ln=B.seg(t,.7,2.0,E.out);
+  line.style.opacity=ln*(1-B.seg(t,2.9,3.6));
+  if(SIL) line.style.filter='brightness(.34) saturate(.45) contrast(1.15)';
+  const rv=B.seg(t,REV+.15,3.9,E.inOut);
+  color.style.opacity=rv>0?1:0;
+  color.style.maskImage=color.style.webkitMaskImage=rv<=0?'none':
+    `radial-gradient(circle at 52% 40%, #000 0 ${rv*150}%, rgba(0,0,0,0) ${rv*150+20}%)`;
+
+  /* ---------- 背景光晕 ---------- */
+  const hh=B.seg(t,1.2,3.6,E.out);
+  halo.style.opacity=hh*.85; halo.style.transform=`scale(${.7+hh*.34}) translateY(-4vmin)`;
+  const bs=B.seg(t,1.6,3.4,E.outQuint);
+  bgstar.style.opacity=bs*.78;
+  bgstar.style.transform=`translateY(-6vmin) scale(${.5+bs*.5}) rotate(${Math.sin(t*.35)*2.5}deg)`;
+
+  /* ---------- 反转冲击 ---------- */
+  if(rev>0&&rev<1){
+    const rect=hero.getBoundingClientRect();
+    const cx=rect.left+rect.width*.52, cy=rect.top+rect.height*.62;
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<2;i++){
+      const k=B.seg(t,REV+i*.12,REV+1.5+i*.12,E.outQuint);
+      if(k>0&&k<1){
+        ctx.strokeStyle=`rgba(150,200,255,${(1-k)*.5})`; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.ellipse(cx,cy,k*rect.width*1.1,k*rect.width*.22,0,0,7); ctx.stroke();
+      }
+    }
+    ctx.restore();
+    if(!sparks.length) sparks.push(B.Sparks(cx,cy,60,{spd:340,life:1.5,color:'#d6e8ff'}));
+  }
+  for(const s of sparks){s.update(1/60);s.draw(ctx);}
+  sparks=sparks.filter(s=>s.ps.some(p=>p.age<p.l));
+
+  /* ---------- 光柱 ---------- */
+  const bm=B.seg(t,2.6,4.2,E.out);
+  beamL.style.opacity=bm*.5; beamR.style.opacity=bm*.5;
+
+  /* ---------- 标题 ---------- */
+  const tw=B.seg(t,4.0,5.3,E.outQuint);
+  word.style.opacity=tw;
+  word.style.letterSpacing=word.style.textIndent=(1.05-tw*.55)+'em';
+  word.style.transform=`translateY(${(1-tw)*2}vmin)`;
+  const sb=B.seg(t,4.6,5.6);
+  sub.style.opacity=sb;
+  sub.style.letterSpacing=(.32-sb*.12)+'em';
+  const fade=1-B.seg(t,5.85,6.2);
+  titleEl.style.opacity=fade; hero.style.opacity=fade;
+};
+</script>
+</body>
+</html>

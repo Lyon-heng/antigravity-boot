@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Antigravity 角色造型 · 选择</title>
+<style>
+  :root{--bg:#06070c;--card:#0a0d16;--line:rgba(140,170,230,.14);--ink:#e8eefc;--dim:#8b96ad;--cyan:#8fd8ff}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:radial-gradient(80% 46% at 50% -8%,rgba(70,110,220,.16),transparent 70%),var(--bg);
+    color:var(--ink);min-height:100vh;
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;padding:52px 36px 64px;
+  }
+  header{max-width:1400px;margin:0 auto 30px;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+  .eyebrow{font-size:11px;letter-spacing:.42em;color:var(--cyan);opacity:.75;margin-bottom:16px}
+  h1{font-size:34px;font-weight:250;letter-spacing:.02em}
+  h1 em{font-style:normal;color:transparent;background:linear-gradient(100deg,#fff,#a9c8ff 45%,#b39bff);-webkit-background-clip:text;background-clip:text}
+  .lede{margin-top:14px;font-size:13.5px;line-height:1.85;color:var(--dim);max-width:660px}
+  .back{
+    font-size:11.5px;letter-spacing:.14em;color:#cfe0ff;text-decoration:none;
+    padding:8px 16px;border-radius:999px;border:1px solid rgba(150,190,255,.2);
+    background:rgba(150,190,255,.08);transition:.25s;white-space:nowrap;
+  }
+  .back:hover{background:rgba(150,190,255,.2);border-color:rgba(150,190,255,.42)}
+
+  .sec{
+    max-width:1400px;margin:44px auto 18px;display:flex;align-items:baseline;gap:14px;
+    font-size:13px;font-weight:400;letter-spacing:.24em;color:#a9bde0;
+    padding-bottom:12px;border-bottom:1px solid var(--line);
+  }
+  .sec span{font-size:11px;letter-spacing:.1em;color:#5e6b83;font-weight:300}
+  .sec.first{margin-top:8px}
+
+  .grid{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+  @media(max-width:1200px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:880px){.grid{grid-template-columns:repeat(2,1fr)}}
+
+  .card{
+    background:linear-gradient(180deg,rgba(18,24,40,.7),rgba(8,10,18,.9));
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative;
+    transition:transform .42s cubic-bezier(.2,.8,.2,1),border-color .42s,box-shadow .42s;
+  }
+  .card:hover{transform:translateY(-5px);border-color:rgba(150,190,255,.34);
+    box-shadow:0 26px 64px -22px rgba(40,90,220,.5)}
+  .shot{
+    position:relative;aspect-ratio:1/1.08;overflow:hidden;
+    background:radial-gradient(ellipse at 50% 42%,rgba(60,100,210,.2),transparent 66%);
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .shot::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(to top,rgba(8,10,18,.92),transparent 34%);
+    pointer-events:none;
+  }
+  .shot img{
+    height:96%;width:auto;max-width:100%;object-fit:contain;display:block;
+    filter:drop-shadow(0 12px 34px rgba(20,40,110,.55));
+    transition:transform .6s cubic-bezier(.2,.8,.2,1);
+    animation:float 6s ease-in-out infinite;
+  }
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .card:hover .shot img{transform:translateY(-6px) scale(1.02)}
+
+  .info{padding:14px 16px 16px;position:relative;z-index:2}
+  .info h2{font-size:14.5px;font-weight:400;letter-spacing:.05em}
+  .info p{font-size:11.5px;line-height:1.65;color:var(--dim);margin-top:5px;min-height:34px}
+  .chips{display:flex;gap:6px;margin-top:11px}
+  .chips a{
+    flex:1;text-align:center;text-decoration:none;
+    font-size:10.5px;letter-spacing:.1em;color:#c3d4f5;
+    padding:6px 0;border-radius:7px;
+    background:rgba(150,190,255,.08);border:1px solid rgba(150,190,255,.14);
+    transition:.22s;
+  }
+  .chips a:hover{background:rgba(150,190,255,.24);color:#fff;border-color:rgba(150,190,255,.4)}
+
+  .card.wide .shot{aspect-ratio:3/2;align-items:center}
+  .card.wide .shot img{height:100%;width:100%;object-fit:cover;animation:none}
+  .card.wide .shot::after{background:linear-gradient(to top,rgba(8,10,18,.8),transparent 26%)}
+
+  footer{max-width:1400px;margin:44px auto 0;font-size:11.5px;color:#6b768c;line-height:1.9}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="eyebrow">CHARACTER SHEET · 20 LOOKS + 4 SCENES</div>
+    <h1>换个<em>造型</em>，也换个姿势</h1>
+    <p class="lede">
+      第一组是抠图角色，第二组是带场景的整幅插画，**第三组是按 B站 的 Gemini 娘设定新画的成人比例角色**——
+      可以套进 T1/T2/T3 任何一套。T4「夜风」是整幅场景的配套模板——
+画面从黑里亮起、缓慢推进，尘与四芒星往上飘，字标在左下角浮现。
+场景图用的是参考图那种水彩暖夜画风，但把前两轮的**反重力**（雨滴倒着落、花瓣上飘、发梢上浮）和**四芒星**接了进去。
+    </p>
+  </div>
+  <a class="back" href="index.html">← 回到模板总览</a>
+</header>
+
+<div class="grid" id="grid1" style="margin-top:8px"></div>
+
+<div class="sec">二 · 场景样板 <span>4</span><span style="margin-left:auto;letter-spacing:.06em">配套模板 T4 · 夜风</span></div>
+<div class="grid" id="grid2"></div>
+
+<div class="sec">三 · B站 风格角色 <span>6</span><span style="margin-left:auto;letter-spacing:.06em">成人比例 · 可套 T1/T2/T3</span></div>
+<div class="grid" id="grid3"></div>
+
+<footer>角色形象为 Gemini 拟人（芥末泥）二创，仅作个人桌面美化与学习交流，请勿商用。</footer>
+
+<script>
+const LOOKS = [
+  { img:'assets/girl.png', name:'原版 · 靛蓝礼服', desc:'持双剑、悬浮失重。唯一带手绘线稿层的版本。', param:'' },
+  { img:'assets/outfits/o1_white.png', name:'星夜礼服', desc:'象牙白长裙，银星刺绣，半透披风。', param:'o1_white' },
+  { img:'assets/outfits/o3_astro.png', name:'星环占星', desc:'盘坐在发光星环上，回眸。', param:'o3_astro' },
+  { img:'assets/outfits/o4_qipao.png', name:'黑金旗袍', desc:'立领旗袍，指尖捏一颗四芒星。', param:'o4_qipao' },
+  { img:'assets/outfits/o5_armor.png', name:'银白骑士', desc:'星形肩甲，单膝悬浮按剑。', param:'o5_armor' },
+  { img:'assets/outfits/o12_military.png', name:'军装女王', desc:'侧坐虚空，跷腿托腮，俯视镜头。', param:'o12_military' },
+  { img:'assets/outfits/o11_hanfu.png', name:'引星汉服', desc:'广袖长裙，掌心托起一颗星。', param:'o11_hanfu' },
+  { img:'assets/outfits/o8_coat.png', name:'白大衣回眸', desc:'背身走向虚空，回头一瞥。', param:'o8_coat' },
+  { img:'assets/outfits/o9_dive.png', name:'俯冲忍者', desc:'从上方俯冲，伸手抓向镜头。', param:'o9_dive' },
+  { img:'assets/outfits/o2_tech.png', name:'倒挂机能', desc:'头朝下坠落，长剑脱手漂浮。', param:'o2_tech' },
+  { img:'assets/outfits/o6_gothic.png', name:'暗紫哥特', desc:'张臂仰头，整个人交给重力。', param:'o6_gothic' },
+  { img:'assets/outfits/o7_casual.png', name:'日常卫衣', desc:'抱着星星抱枕，坐在空中晃腿。', param:'o7_casual' },
+  { img:'assets/outfits/o10_sleep.png', name:'蜷缩安眠', desc:'抱膝蜷成一团，闭眼熟睡。', param:'o10_sleep' },
+  { img:'assets/outfits/o13_katana.png', name:'和风斩击', desc:'空中回旋斩下，衣摆炸开。', param:'o13_katana' },
+];
+
+
+function render(list, host){
+  list.forEach(c => {
+    const q = c.param ? '?char=' + c.param : '';
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <div class="shot"><img src="${c.img}" alt="${c.name}" loading="lazy"></div>
+      <div class="info">
+        <h2>${c.name}</h2>
+        <p>${c.desc}</p>
+        <div class="chips">
+          <a href="t1.html${q}" target="_blank">T1</a>
+          <a href="t2.html${q}" target="_blank">T2</a>
+          <a href="t3.html${q}" target="_blank">T3</a>
+        </div>
+      </div>`;
+    host.appendChild(el);
+  });
+}
+const SCENES = [
+  { img:'assets/scenes/sc1_steps.png', name:'夜巷 · 石阶', desc:'坐在门口台阶，暖窗光，四芒星浮在半空。' , param:'sc1_steps' },
+  { img:'assets/scenes/sc2_roof.png',  name:'天台 · 星坠', desc:'坐在楼顶边缘，城市灯海上方悬着一颗巨星。', param:'sc2_roof' },
+  { img:'assets/scenes/sc3_rain.png',  name:'雨夜 · 逆雨', desc:'透明伞下，雨滴全部朝天上落。', param:'sc3_rain' },
+  { img:'assets/scenes/sc4_moon.png',  name:'月街 · 花上', desc:'月下的空街，花瓣和纸片往上飘。', param:'sc4_moon' },
+];
+
+function renderScenes(list, host){
+  list.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'card wide';
+    el.innerHTML = `
+      <div class="shot"><img src="${c.img}" alt="${c.name}" loading="lazy"></div>
+      <div class="info">
+        <h2>${c.name}</h2>
+        <p>${c.desc}</p>
+        <div class="chips"><a href="t4.html?scene=${c.param}" target="_blank">在 T4 里看</a></div>
+      </div>`;
+    host.appendChild(el);
+  });
+}
+
+const BILI = [
+  { img:'assets/outfits/b1_jiki.png',   name:'极其猫 · 基础款', desc:'白衬衫套蓝T，透明相机包，双手插兜摸鱼。', param:'b1_jiki' },
+  { img:'assets/outfits/b2_hao.png',    name:'豪猫 · 长风衣',   desc:'掐腰打响指，尾巴高翘，欺瞒感拉满。', param:'b2_hao' },
+  { img:'assets/outfits/b3_neon.png',   name:'哈基氖 · Neon',   desc:'青紫霓虹机能服，侧身回望。', param:'b3_neon' },
+  { img:'assets/outfits/b4_bday.png',   name:'三岁生日 · 小笨猫', desc:'纸皇冠抱着礼物盒，惊喜脸。', param:'b4_bday' },
+  { img:'assets/outfits/b5_work.png',   name:'工位摸鱼 · 代码猫', desc:'盘腿敲笔记本，旁边飘着咖啡和代码星。', param:'b5_work' },
+  { img:'assets/outfits/b6_yukata.png', name:'夏日祭 · 浴衣猫', desc:'银星浴衣＋团扇，回眸。', param:'b6_yukata' },
+];
+
+render(LOOKS, document.getElementById('grid1'));
+renderScenes(SCENES, document.getElementById('grid2'));
+render(BILI, document.getElementById('grid3'));
+</script>
+</body>
+</html>

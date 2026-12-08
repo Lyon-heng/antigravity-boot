@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T10 · 请选择你的哈基米</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:radial-gradient(90% 60% at 50% 0%,rgba(70,100,190,.16),transparent 70%),#05070d}
+  #fx2{position:fixed;inset:0;z-index:9;pointer-events:none}
+  .head{position:fixed;left:0;right:0;top:8vmin;text-align:center;z-index:3;
+    font-size:2.6vmin;font-weight:250;letter-spacing:.34em;color:#eaf2ff;text-indent:.34em;opacity:0}
+  .head small{display:block;margin-top:1.4vmin;font-size:1.2vmin;letter-spacing:.32em;
+    color:rgba(190,210,255,.4);text-indent:.32em}
+  .cards{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
+    gap:2.4vmin;padding-top:6vmin}
+  .pick{position:relative;width:22vmin;height:38vmin;border-radius:1.4vmin;overflow:hidden;
+    background:linear-gradient(180deg,rgba(22,30,50,.8),rgba(8,11,20,.95));
+    border:1px solid rgba(150,185,255,.18);
+    transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s;
+    will-change:transform,opacity}
+  .pick img{width:100%;height:84%;object-fit:contain;display:block;padding-top:1vmin}
+  .pick .lab{position:absolute;left:0;right:0;bottom:0;padding:1.1vmin 0;text-align:center;
+    font-size:1.25vmin;letter-spacing:.16em;color:rgba(210,225,255,.75);
+    background:linear-gradient(to top,rgba(8,11,20,.95),transparent)}
+  .pick .num{position:absolute;left:1.2vmin;top:1vmin;font-size:1.05vmin;
+    letter-spacing:.2em;color:rgba(160,190,255,.45)}
+  .pick.on{transform:translateY(-2vmin) scale(1.05);
+    border-color:rgba(175,205,255,.7);box-shadow:0 3vmin 6vmin -1vmin rgba(60,110,230,.6)}
+  .pick.off{opacity:.16;transform:scale(.94)}
+  .pick.chosen{z-index:4}
+  .cursor{position:fixed;left:0;top:0;z-index:8;width:3.2vmin;height:3.2vmin;
+    opacity:0;pointer-events:none;filter:drop-shadow(0 .4vmin .8vmin rgba(0,0,0,.8))}
+  .cursor svg{width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<div class="head" id="head">请选择你的哈基米<small>CHOOSE YOUR BOOT SEQUENCE</small></div>
+<div class="cards" id="cards"></div>
+<canvas id="fx2"></canvas>
+
+<div class="cursor" id="cursor">
+  <svg viewBox="0 0 24 24"><path d="M3 2 L3 20 L8.2 15.2 L11.6 22 L14.8 20.4 L11.4 13.8 L18.6 13.8 Z"
+    fill="#f4f8ff" stroke="#0a0e18" stroke-width="1.6" stroke-linejoin="round"/></svg>
+</div>
+
+<script src="boot.js"></script>
+<script src="portal.js"></script>
+<script>
+const st = document.createElement('style'); st.textContent = P.CSS; document.head.appendChild(st);
+const uiHost = document.createElement('div');
+const portal = document.createElement('div'); portal.className='portal'; portal.id='portal';
+portal.appendChild(uiHost); document.body.appendChild(portal);
+P.MockUI(uiHost);
+portal.style.opacity = 0;
+
+const PICKS = [
+  { img:'assets/outfits/o1_white.png', lab:'极其猫 · 星夜礼服' },
+  { img:'assets/outfits/o5_armor.png', lab:'小笨猫 · 银白骑士' },
+  { img:'assets/outfits/o7_casual.png',lab:'摸鱼中 · 日常卫衣' },
+  { img:'assets/outfits/o10_sleep.png',lab:'睡着了 · 蜷缩安眠' },
+];
+const cards = document.getElementById('cards');
+const head = document.getElementById('head');
+const cursor = document.getElementById('cursor');
+const fx2 = document.getElementById('fx2'), f2 = fx2.getContext('2d');
+const E = B.ease;
+
+PICKS.forEach((p,i)=>{
+  const d=document.createElement('div'); d.className='pick';
+  d.innerHTML=`<div class="num">0${i+1}</div><img src="${p.img}" alt=""><div class="lab">${p.lab}</div>`;
+  cards.appendChild(d);
+});
+const els=[...document.querySelectorAll('.pick')];
+
+B.init({ duration: 6.8 });
+function sizeFx(){
+  const d=Math.min(2,devicePixelRatio||1);
+  fx2.width=innerWidth*d; fx2.height=innerHeight*d;
+  fx2.style.width=innerWidth+'px'; fx2.style.height=innerHeight+'px';
+  f2.setTransform(d,0,0,d,0,0);
+}
+sizeFx(); addEventListener('resize',sizeFx);
+
+/* 鼠标路线：在几张卡之间犹豫，最后选 0 */
+const ROUTE = [
+  { t:.8, i:0 }, { t:1.5, i:1 }, { t:2.15, i:2 }, { t:2.8, i:3 }, { t:3.4, i:0 },
+];
+function cursorAt(t,w,h){
+  if(t<.6) return null;
+  let a=ROUTE[0], b=ROUTE[ROUTE.length-1];
+  for(let i=0;i<ROUTE.length-1;i++){
+    if(t>=ROUTE[i].t && t<=ROUTE[i+1].t){a=ROUTE[i];b=ROUTE[i+1];break;}
+  }
+  if(t>=ROUTE[ROUTE.length-1].t){a=b=ROUTE[ROUTE.length-1];}
+  const k=t<=ROUTE[0].t?0:B.clamp((t-a.t)/Math.max(.01,b.t-a.t));
+  const ia=a.i, ib=b.i;
+  const ra=els[ia].getBoundingClientRect(), rb=els[ib].getBoundingClientRect();
+  const e=E.inOut(k);
+  return {
+    x: ra.left+ra.width*.62 + ((rb.left+rb.width*.62)-(ra.left+ra.width*.62))*e,
+    y: ra.top+ra.height*.36 + ((rb.top+rb.height*.36)-(ra.top+ra.height*.36))*e,
+    hover: k>.45?ib:ia,
+  };
+}
+
+let clicked=false, spark=null;
+
+B.onFrame=(t,ctx,w,h)=>{
+  const intro=B.seg(t,.1,.85,E.outQuint);
+  head.style.opacity=intro;
+  els.forEach((el,i)=>{
+    el.style.opacity=intro;
+    el.style.transform=`translateY(${(1-intro)*5}vmin) scale(${.9+intro*.1})`;
+  });
+
+  const c=cursorAt(t,w,h);
+  if(c){
+    cursor.style.opacity=1;
+    cursor.style.transform=`translate(${c.x}px,${c.y}px)`;
+    els.forEach((el,i)=>el.classList.toggle('on',i===c.hover && t<3.55));
+  }
+
+  /* 点击 */
+  if(t>=3.5 && !clicked){
+    clicked=true;
+    const r=els[0].getBoundingClientRect();
+    spark=B.Sparks(r.left+r.width*.5,r.top+r.height*.35,54,{spd:300,life:1.1,color:'#dceaff'});
+  }
+  if(spark){spark.update(1/60);spark.draw(f2);}
+
+  /* 选中卡放大占满，其余退场 */
+  if(t>3.55){
+    const z=B.seg(t,3.55,5.0,E.inOutExpo);
+    els[0].classList.add('chosen');
+    els[0].style.transform=`scale(${1+z*3.2})`;
+    els[0].style.zIndex=4;
+    els.slice(1).forEach(el=>{
+      el.classList.remove('on'); el.classList.add('off');
+    });
+    head.style.opacity=intro*(1-B.seg(t,3.7,4.4));
+    cursor.style.opacity=1-B.seg(t,3.5,3.9);
+  }
+  f2.clearRect(0,0,w,h);
+  if(spark) spark.draw(f2);
+
+  /* 门开 → 真界面 */
+  const k=B.seg(t,4.8,6.2,E.inOutExpo);
+  if(k>0){
+    portal.style.opacity=1;
+    portal.style.clipPath=P.circle(k,w,h,{cx:.5,cy:.42});
+  }
+  const fade=1-B.seg(t,6.4,6.8);
+  document.getElementById('cards').style.opacity=fade;
+};
+B.replay=()=>{B.t=0;B.playing=true;clicked=false;spark=null;};
+</script>
+</body>
+</html>

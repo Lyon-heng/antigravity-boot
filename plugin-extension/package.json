@@ -1,0 +1,54 @@
+{
+  "name": "antigravity-boot-switcher",
+  "displayName": "Antigravity Boot Switcher",
+  "description": "在 Antigravity 内切换启动动画的模板、角色与场景。需先安装启动动画补丁。",
+  "version": "1.0.0",
+  "publisher": "workbuddy",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "antigravity",
+    "boot",
+    "animation",
+    "gemini"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "agBoot.openPanel",
+        "title": "AG Boot: 切换启动动画"
+      },
+      {
+        "command": "agBoot.nextCharacter",
+        "title": "AG Boot: 下一个角色"
+      },
+      {
+        "command": "agBoot.status",
+        "title": "AG Boot: 查看当前配置"
+      }
+    ],
+    "configuration": {
+      "title": "AG Boot Switcher",
+      "properties": {
+        "agBoot.pluginDirectory": {
+          "type": "string",
+          "default": "",
+          "description": "启动动画插件目录（含 install.cjs 与 assets）。留空则自动探测 ~/AG-Boot、Desktop/AG-Boot、Documents/AG-Boot、Downloads/AG-Boot。"
+        }
+      }
+    }
+  },
+  "extensionKind": [
+    "workspace",
+    "ui"
+  ]
+}

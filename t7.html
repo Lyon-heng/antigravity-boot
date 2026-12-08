@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>T7 · 虹膜</title>
+<link rel="stylesheet" href="boot.css">
+<style>
+  body{background:#03040a}
+  #fx2{position:fixed;inset:0;z-index:6;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="portal" id="portal"><div id="ui"></div></div>
+<canvas id="fx2"></canvas>
+
+<script src="boot.js"></script>
+<script src="portal.js"></script>
+<script>
+const style = document.createElement('style'); style.textContent = P.CSS; document.head.appendChild(style);
+P.MockUI(document.getElementById('ui'));
+
+const portal = document.getElementById('portal');
+const fx2 = document.getElementById('fx2');
+const f2 = fx2.getContext('2d');
+const E = B.ease;
+const N = 8;
+
+B.init({ duration: 5.8 });
+function sizeFx(){
+  const d = Math.min(2, devicePixelRatio || 1);
+  fx2.width = innerWidth * d; fx2.height = innerHeight * d;
+  fx2.style.width = innerWidth + 'px'; fx2.style.height = innerHeight + 'px';
+  f2.setTransform(d, 0, 0, d, 0, 0);
+}
+sizeFx(); addEventListener('resize', sizeFx);
+
+B.onFrame = (t, ctx, w, h) => {
+  const cx = w * .5, cy = h * .48;
+
+  /* 1. 星核 */
+  const core = B.seg(t, .1, .8, E.outQuint);
+  const coreOut = 1 - B.seg(t, 1.5, 2.4);
+
+  /* 2. 光圈张开 */
+  const k = .012 * B.seg(t, .8, 1.35, E.out)
+          + .05 * B.seg(t, 1.35, 1.9, E.inOut)
+          + .938 * B.seg(t, 1.9, 4.6, E.inOut);
+
+  portal.style.clipPath = P.iris(k, w, h, { cx: .5, cy: .48, n: N, rot: .16, minR: .012 });
+  portal.style.opacity = k > 0 ? 1 : 0;
+
+  /* 3. 门框 */
+  f2.clearRect(0, 0, w, h);
+  const fade = 1 - B.seg(t, 4.3, 5.1);
+  if (fade > 0) {
+    const R = (.012 + k * 1.9) * 1.1;
+    const rot = .16 * (1 - k);
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = rot + i / N * Math.PI * 2;
+      pts.push([cx + Math.cos(a) * R * w, cy + Math.sin(a) * R * h]);
+    }
+    f2.save();
+    f2.globalCompositeOperation = 'lighter';
+
+    /* 叶片边缘 */
+    f2.strokeStyle = `rgba(130,175,255,${.30 * fade})`;
+    f2.shadowBlur = 50; f2.shadowColor = '#6f9fff';
+    f2.lineWidth = 12;
+    f2.beginPath();
+    pts.forEach((p, i) => i ? f2.lineTo(p[0], p[1]) : f2.moveTo(p[0], p[1]));
+    f2.closePath(); f2.stroke();
+
+    f2.strokeStyle = `rgba(232,244,255,${.95 * fade})`;
+    f2.shadowBlur = 22; f2.shadowColor = '#cfe4ff';
+    f2.lineWidth = 1.8;
+    f2.beginPath();
+    pts.forEach((p, i) => i ? f2.lineTo(p[0], p[1]) : f2.moveTo(p[0], p[1]));
+    f2.closePath(); f2.stroke();
+
+    /* 叶片分割线 */
+    f2.globalAlpha = .22 * fade;
+    f2.strokeStyle = '#9dc0ff'; f2.lineWidth = 1; f2.shadowBlur = 12;
+    for (const p of pts) {
+      f2.beginPath(); f2.moveTo(cx, cy); f2.lineTo(p[0], p[1]); f2.stroke();
+    }
+    f2.globalAlpha = 1;
+
+    /* 外圈刻度 */
+    f2.globalAlpha = .5 * fade;
+    f2.strokeStyle = 'rgba(150,190,255,.8)';
+    f2.lineWidth = 1; f2.setLineDash([3, 9]);
+    f2.beginPath(); f2.arc(cx, cy, R * w * 1.16, t * .6, t * .6 + Math.PI * 2); f2.stroke();
+    f2.setLineDash([]);
+    f2.globalAlpha = 1;
+    f2.restore();
+  }
+
+  /* 4. 星核绘制 */
+  if (core > 0 && coreOut > 0) {
+    const pulse = 1 + Math.sin(t * 3) * .07;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.shadowBlur = 50; ctx.shadowColor = '#9fd0ff';
+    ctx.fillStyle = `rgba(240,250,255,${core * coreOut})`;
+    B.starPath(ctx, cx, cy, (2 + core * 13) * pulse, t * .4);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* 5. 开缝火花 */
+  if (t > 1.0 && t < 1.9 && !B._sp) B._sp = B.Sparks(cx, cy, 46, { spd: 280, life: 1.1 });
+  if (B._sp) { B._sp.update(1 / 60); B._sp.draw(ctx); if (!B._sp.ps.some(p => p.age < p.l)) B._sp = null; }
+};
+B.replay = () => { B.t = 0; B.playing = true; B._sp = null; };
+</script>
+</body>
+</html>
